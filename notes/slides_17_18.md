@@ -17,8 +17,8 @@ All numbers are nDCG@10 ×100 on the BM25 top-100 unless noted, taken from `resu
 
 **Result: the paper reproduces almost exactly.**
 - 330 of 330 per-collection cells have the paper's value inside our 95% bootstrap CI. Most are within 0.2 nDCG@10.
-- 188 of the paper's 190 released paired t-test decisions agree with ours (Holm over 10 collections). The two
-  borderline ones are 27B bf16 tests.
+- 356 of 360 released paired t-test decisions agree with ours (Holm over 10 collections; both questions). The 4
+  others are borderline at the Holm threshold.
 - Calibration (ECE, Brier) matches to about 0.001 (Clef 27B up to 0.006). The fixed-cutoff and count statistics (RQ2)
   match on DL19/DL20.
 - The conclusion holds:

@@ -85,13 +85,14 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 
 ## Key findings
 
-**Reproduction: the paper reproduces almost exactly** (all 10 collections, every released model of Table 1 except
-the 27B Clef, which is running; Jev not possible without an API key).
-- **Per-collection agreement.** 300 of 300 per-collection cells (30 system/question rows × 10 collections) have the
+**Reproduction: the paper reproduces almost exactly** (all 10 collections, every released model of Table 1, from
+Qwen3-0.6B to the 27B Kev and Clef, both questions; only Jev was not possible, for lack of an API key).
+- **Per-collection agreement.** 330 of 330 per-collection cells (33 system/question rows × 10 collections) have the
   paper's value inside our query-bootstrap 95% CI. The 10-collection averages equal the paper's to ±0.1 (Table 1 and
   Table 4 rows). BM25 matches Pyserini 2CR exactly.
-- **Statistics.** All 160 paired t-test decisions the paper released agree with ours (Holm over 10 collections; max
-  |Δt| 0.37). The fixed-cutoff and count statistics (F1@.5, regret, |S|, count MAE) and ECE/Brier match to about 3
+- **Statistics.** 188 of the 190 paired t-test decisions the paper released agree with ours (Holm over 10
+  collections; max |Δt| 0.49). The two that differ are Kev-27B joint vs untuned Qwen3.8-27B on DL20 and Touché, where
+  t = 2.53 / 2.59 (ours) vs 2.70 (paper) sit right at the Holm threshold; both 27B models run in bf16. The fixed-cutoff and count statistics (F1@.5, regret, |S|, count MAE) and ECE/Brier match to about 3
   decimals (sections 4.3, 5.6).
 - **The conclusion holds: reranker fine-tune ≫ decision fine-tune ≈ untuned, up to 9B.** 10-collection averages
   (untuned / best decision fine-tune / reranker fine-tune):
@@ -104,8 +105,8 @@ the 27B Clef, which is running; Jev not possible without an API key).
   | Qwen3-8B | 51.1 | 51.7 | 59.4 |
   | Qwen3.5-9B | 53.1 | 53.8 (Clef-Flash) | 59.0 (Prism) |
 
-  At 27B the decision fine-tune finally helps: Kev-27B joint 60.1 vs untuned Qwen3.8-27B 56.5, the paper's one
-  exception. Joint mode hurts the small Kevs (Kev-0.6B 15.1 vs 27.3 isolated).
+  At 27B the decision fine-tune finally helps: Kev-27B joint 60.1 vs untuned Qwen3.8-27B 56.5 (the paper's one
+  exception), while Clef (27B) does not (54.8 joint, 54.1 isolated). Joint mode hurts the small Kevs (Kev-0.6B 15.1 vs 27.3 isolated).
 
 **Extension: the ordering holds on 9 more BEIR/MTEB sets (sampled queries; section 4.2).**
 - Qwen3-Reranker-0.6B averages 55.8, against 17.5 for Kev-0.6B isolated, 12.3 for untuned Qwen3-0.6B and 39.7 for BM25.
@@ -208,7 +209,7 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Kev-27B isolated | paper | 73.6 | 70.5 | 70.1 | 50.5 | 46.7 | 83.2 | 37.9 | 80.6 | 32.1 | 45.2 | 60.5 | 59.0 | | |
 | Kev-27B isolated | **ours** | 73.1 (-0.5) | 70.4 (-0.1) | 70.4 (+0.3) | 50.6 (+0.1) | 46.7 (-0.0) | 83.6 (+0.4) | 37.8 (-0.1) | 80.5 (-0.1) | 32.0 (-0.1) | 45.3 (+0.1) | 60.4 | 59.0 | -0.1 | -0.0 |
 | Clef (27B) joint | paper | 70.5 | 72.4 | 66.2 | 48.2 | 45.9 | 80.7 | 35.6 | 58.7 | 29.2 | 40.9 | 55.4 | 54.8 | | |
-| Clef (27B) joint | **ours** | 69.9 (-0.6) | 72.0 (-0.4) | 65.9 (-0.3) | 48.3 (+0.1) | 46.0 (+0.1) | 81.3 (+0.6) | 35.5 (-0.1) | 58.5 (-0.2) | pending | 40.8 (-0.1) | – | – |  |  |
+| Clef (27B) joint | **ours** | 69.9 (-0.6) | 72.0 (-0.4) | 65.9 (-0.3) | 48.3 (+0.1) | 46.0 (+0.1) | 81.3 (+0.6) | 35.5 (-0.1) | 58.5 (-0.2) | 29.3 (+0.1) | 40.8 (-0.1) | 55.3 | 54.8 | -0.1 | -0.1 |
 | Clef (27B) isolated | paper | 69.4 | 68.5 | 66.5 | 43.7 | 43.3 | 80.3 | 36.2 | 62.7 | 28.1 | 40.5 | 55.1 | 53.9 | | |
 | Clef (27B) isolated | **ours** | 69.5 (+0.0) | 68.8 (+0.3) | 66.3 (-0.2) | 43.8 (+0.1) | 43.4 (+0.1) | 80.7 (+0.5) | 36.0 (-0.1) | 63.1 (+0.4) | 28.5 (+0.4) | 40.5 (+0.0) | 55.3 | 54.1 | +0.2 | +0.2 |
 | Jev joint | paper | 73.0 | 70.9 | 70.7 | 50.3 | 46.1 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | 59.1 | | |
@@ -295,10 +296,10 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Kev-0.8B isolated, answer q. | 22.5 | 25.4 | 9.1 | 0.4 | 56.5 | 9.7 | 38.4 | 18.2 | 15.1 | 21.7 |
 | Prism-0.8B | 50.7 | 68.7 | 38.2 | 47.7 | 81.0 | 18.8 | 81.1 | 20.4 | 34.8 | 49.0 |
 | Qwen3.5-4B, answer q. | 48.2 | 58.2 | 33.7 | 16.7 | 68.6 | 17.2 | 53.3 | 15.3 | 18.4 | 36.6 |
-| Kev-4B isolated, answer q. | 43.1 | 46.9 | 32.1 | 15.9 | 78.1 | 18.1 | – | 12.7 | – | – |
+| Kev-4B isolated, answer q. | 43.1 | 46.9 | 32.1 | 15.9 | 78.1 | 18.1 | 46.8 | 12.7 | – | – |
 | Prism-4B | 55.2 | 68.0 | 41.7 | 35.8 | 83.4 | 19.9 | 71.5 | 21.2 | 36.9 | 48.2 |
 | Qwen3.5-9B, answer q. | 49.0 | 59.2 | 33.2 | 29.5 | 67.6 | 18.5 | 59.5 | 15.5 | 17.9 | 38.9 |
-| Kev-9B isolated, answer q. | 30.5 | – | 32.9 | 18.4 | 73.3 | 18.5 | – | – | – | – |
+| Kev-9B isolated, answer q. | 30.5 | 40.3 | 32.9 | 18.4 | 73.3 | 18.5 | – | – | – | – |
 | Prism-9B | 55.5 | 71.1 | 42.8 | 38.0 | 81.2 | 20.8 | 74.7 | 21.6 | 38.1 | 49.3 |
 | Qwen3.8-27B, answer q. | 52.7 | 65.6 | 40.9 | 44.2 | 74.4 | 20.7 | 70.5 | 17.6 | 34.5 | 46.8 |
 
@@ -340,6 +341,8 @@ BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2
 | Qwen3.8-27B | 71.6 [64.4, 78.3] ✓ | 68.5 [61.4, 75.2] ✓ | 67.4 [62.5, 72.2] ✓ | 45.6 [40.5, 50.8] ✓ | 44.7 [39.4, 49.9] ✓ | 82.9 [77.9, 87.5] ✓ | 37.2 [33.8, 40.8] ✓ | 73.9 [69.7, 78.0] ✓ | 30.5 [24.3, 36.9] ✓ | 42.1 [39.4, 44.9] ✓ |
 | Kev-27B joint | 72.8 [66.3, 79.3] ✓ | 72.9 [65.7, 79.6] ✓ | 70.7 [65.6, 75.6] ✓ | 50.8 [45.9, 55.8] ✓ | 49.4 [43.7, 54.9] ✓ | 84.1 [78.8, 89.1] ✓ | 38.3 [34.9, 41.9] ✓ | 81.1 [77.4, 84.7] ✓ | 35.8 [29.1, 42.5] ✓ | 45.1 [42.3, 47.9] ✓ |
 | Kev-27B isolated | 73.1 [66.4, 79.6] ✓ | 70.4 [63.6, 76.8] ✓ | 70.4 [65.0, 75.4] ✓ | 50.6 [45.6, 55.5] ✓ | 46.7 [41.5, 51.9] ✓ | 83.6 [78.8, 88.2] ✓ | 37.8 [34.3, 41.5] ✓ | 80.5 [76.8, 84.0] ✓ | 32.0 [26.4, 37.5] ✓ | 45.3 [42.5, 48.1] ✓ |
+| Clef (27B) joint | 69.9 [62.8, 76.6] ✓ | 72.0 [65.4, 78.2] ✓ | 65.9 [60.6, 71.1] ✓ | 48.3 [43.3, 53.2] ✓ | 46.0 [40.9, 51.1] ✓ | 81.3 [76.4, 86.0] ✓ | 35.5 [32.1, 39.0] ✓ | 58.5 [53.5, 63.5] ✓ | 29.3 [23.8, 35.0] ✓ | 40.8 [38.1, 43.6] ✓ |
+| Clef (27B) isolated | 69.5 [61.4, 76.9] ✓ | 68.8 [61.5, 75.6] ✓ | 66.3 [61.0, 71.6] ✓ | 43.8 [39.0, 48.6] ✓ | 43.4 [38.4, 48.4] ✓ | 80.7 [75.4, 85.6] ✓ | 36.0 [32.6, 39.6] ✓ | 63.1 [58.3, 67.8] ✓ | 28.5 [22.9, 34.2] ✓ | 40.5 [37.8, 43.3] ✓ |
 | Qwen3-0.6B, S1Rank q. | 32.5 [26.4, 39.2] ✓ | 30.1 [24.2, 36.1] ✓ | 32.7 [27.0, 38.7] ✓ | 17.3 [14.0, 20.6] ✓ | 14.3 [11.5, 17.3] ✓ | 50.5 [43.6, 57.6] ✓ | 16.2 [13.6, 19.0] ✓ | 18.7 [15.3, 22.2] ✓ | 11.5 [8.2, 15.1] ✓ | 14.2 [12.5, 15.9] ✓ |
 | Kev-0.6B joint, S1Rank q. | 18.4 [11.5, 25.7] ✓ | 13.9 [9.9, 18.4] ✓ | 19.1 [14.9, 23.7] ✓ | 12.3 [9.7, 15.1] ✓ | 10.9 [8.1, 14.0] ✓ | 34.0 [27.4, 41.0] ✓ | 12.0 [9.7, 14.3] ✓ | 1.1 [0.5, 1.8] ✓ | 4.5 [2.2, 7.3] ✓ | 6.1 [5.0, 7.2] ✓ |
 | Kev-0.6B isolated, S1Rank q. | 33.4 [25.0, 42.1] ✓ | 29.3 [22.8, 35.9] ✓ | 39.7 [33.3, 46.4] ✓ | 22.4 [18.3, 26.8] ✓ | 18.8 [15.3, 22.4] ✓ | 58.2 [50.9, 65.3] ✓ | 16.9 [14.2, 19.7] ✓ | 16.2 [13.1, 19.4] ✓ | 13.0 [9.6, 16.5] ✓ | 21.5 [19.3, 23.7] ✓ |
@@ -347,18 +350,19 @@ BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2
 | Kev-8B joint, S1Rank q. | 63.4 [56.4, 70.2] ✓ | 57.7 [50.5, 64.8] ✓ | 60.1 [54.5, 65.7] ✓ | 37.5 [32.6, 42.2] ✓ | 35.7 [30.9, 40.7] ✓ | 48.2 [40.5, 56.0] ✓ | 19.8 [16.8, 22.8] ✓ | 19.2 [15.9, 22.7] ✓ | 9.7 [6.9, 12.9] ✓ | 36.7 [34.2, 39.3] ✓ |
 | Kev-8B isolated, S1Rank q. | 71.2 [64.3, 77.8] ✓ | 62.1 [55.0, 69.0] ✓ | 61.4 [55.7, 67.0] ✓ | 38.6 [34.0, 43.3] ✓ | 37.6 [32.7, 42.6] ✓ | 80.8 [75.7, 85.6] ✓ | 35.2 [31.8, 38.7] ✓ | 73.9 [69.8, 78.0] ✓ | 26.5 [21.6, 31.5] ✓ | 40.0 [37.3, 42.9] ✓ |
 
-Paper value inside our 95% CI: 310 of 310 cells.
+Paper value inside our 95% CI: 330 of 330 cells.
 
 #### Reproduction: the paper's paired t-tests (paper's question, Holm over 10 collections)
 
 Every test the paper released (results.csv, job = significance) recomputed on our per-query nDCG@10.
 
-**178 of 180 test decisions agree with the paper; largest |t(ours) − t(paper)| = 0.39.**
+**188 of 190 test decisions agree with the paper; largest |t(ours) − t(paper)| = 0.49.**
 
 | Pair | Comparison | significant (ours, of 10) | significant (paper, of 10) | max abs Δt |
 |---|---|---|---|---|
 | clef-flash-isolated vs qwen3.5-9b-prompted-answer | decision-vs-base | 4 | 4 | 0.23 |
 | clef-flash-joint vs clef-flash-isolated | joint-vs-isolated | 3 | 3 | 0.37 |
+| clef-joint vs clef-isolated | joint-vs-isolated | 0 | 0 | 0.49 |
 | kev-0.6b-isolated vs qwen3-0.6b-prompted-answer | decision-vs-base | 1 | 1 | 0.15 |
 | kev-0.6b-joint vs kev-0.6b-isolated | joint-vs-isolated | 10 | 10 | 0.13 |
 | kev-0.8b-isolated vs qwen3.5-0.8b-prompted-answer | decision-vs-base | 2 | 2 | 0.07 |
@@ -410,15 +414,15 @@ Disagreements:
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+12.1** | **+21.1** | **+9.6** | **+19.9** | **+5.3** | **+1.7** | – | **+8.5** | – | 7/7 |
-| † Kev isolated − untuned | **-5.1** | **-11.3** | -1.7 | -0.8 | **+9.4** | +0.9 | – | **-2.6** | – | 4/7 |
+| ∗ reranker − Kev isolated | **+12.1** | **+21.1** | **+9.6** | **+19.9** | **+5.3** | **+1.7** | **+24.7** | **+8.5** | – | 8/8 |
+| † Kev isolated − untuned | **-5.1** | **-11.3** | -1.7 | -0.8 | **+9.4** | +0.9 | **-6.4** | **-2.6** | – | 5/8 |
 
 **Qwen3.5-9B**
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | – | – | **+9.9** | **+19.6** | **+7.9** | **+2.3** | – | – | – | 4/4 |
-| † Kev isolated − untuned | – | – | -0.3 | **-11.0** | **+5.7** | -0.1 | – | – | – | 2/4 |
+| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | – | – | – | 6/6 |
+| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | – | – | – | 4/6 |
 
 
 #### Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)
@@ -788,7 +792,7 @@ Judged pairs only (cdm.evaluation.calibration, 15 bins). The paper scores every 
 
 ### 5.7 Rerank depth, BM25 fusion, agreement, cost
 
-Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 13:02 UTC; 894 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
+Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 13:15 UTC; 900 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
 
 #### (a) Rerank depth
 
@@ -830,7 +834,7 @@ nDCG@10 ×100 when only the BM25 top-k is reranked by the stored score and the r
 | Qwen3-Reranker-8B, web instr. | 47.9 | 53.0 | 55.4 | 57.4 | 59.4 | 100 | +0.0 | 1/9 |
 | Qwen3-Reranker-8B, task instr. | 49.4 | 55.2 | 57.9 | 60.2 | 62.8 | 100 | +0.0 | 0/9 |
 
-Parity check: k = 100 reproduces the stored perquery.csv for all 894 configurations (max |Δ nDCG@10| = 1.1e-16).
+Parity check: k = 100 reproduces the stored perquery.csv for all 900 configurations (max |Δ nDCG@10| = 1.1e-16).
 
 #### (b) Fusion with BM25
 
@@ -1107,3 +1111,4 @@ repro/update_results.sh   # merge finished shards, rebuild results/*.md
 | 2026-12-03 12:08 | Kev-27B isolated 59.0 (paper 59.0): every released-model row of Table 1 is now reproduced except the 27B Clef (downloading; runs queued). Key findings rewritten with the final reproduction numbers. |
 | 2026-12-03 12:32 | Checkpoint: Clef (27B) joint + isolated running on 10 collections; extension runs for the Qwen3.5 backbones and Qwen3.8-27B mostly done (Kev-4B/9B isolated slow on the PyTorch conv fallback, will be partial). Tables regenerated. |
 | 2026-12-03 13:03 | Clef (27B) isolated reproduced (Avg10 54.1 vs paper 53.9); Clef joint matches on 9 of 10 collections (within ±0.6), Touché shards ran out of GPU memory (27B bf16, 16k-token states, batch 8) and are being re-run with batch 1. Remaining: Kev-4B/9B isolated on the extension (partial). |
+| 2026-12-03 13:15 | **Every released model of the paper's Table 1 reproduced**, incl. Clef (27B) joint 54.8 (= paper) after re-running the out-of-memory Touché shards with batch 1. Final checks: paper value inside our 95% CI in 330 of 330 cells; 188 of 190 released significance decisions agree (the 2 others are borderline 27B bf16 tests). |

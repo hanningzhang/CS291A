@@ -96,7 +96,7 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Qwen3-8B (untuned) | paper | 67.3 | 63.7 | 77.6 | 32.7 | 73.3 | 25.5 | 31.6 | 53.1 | |
 | Qwen3-8B (untuned) | **ours** | 67.3 (+0.0) | 63.7 (+0.0) | 77.5 (-0.1) | 32.7 (+0.0) | 73.3 (+0.0) | 25.5 (+0.0) | 31.6 (+0.0) | 53.1 | -0.0 |
 | Kev-8B joint | paper | 62.7 | 55.2 | 53.1 | 20.4 | 17.9 | 12.3 | 36.2 | 36.8 | |
-| Kev-8B joint | **ours** | 62.7 (+0.0) | 55.2 (+0.0) | 53.1 (+0.0) | 20.4 (+0.0) | pending | pending | pending | – |  |
+| Kev-8B joint | **ours** | 62.7 (+0.0) | 55.2 (+0.0) | 53.1 (+0.0) | 20.4 (+0.0) | 17.9 (+0.0) | pending | pending | – |  |
 | Kev-8B isolated | paper | 69.0 | 63.1 | 80.6 | 33.8 | 69.8 | 25.2 | 39.0 | 54.3 | |
 | Kev-8B isolated | **ours** | 69.0 (+0.0) | 63.1 (+0.0) | 80.6 (+0.0) | 33.8 (+0.0) | 69.8 (+0.0) | 25.2 (+0.0) | 39.0 (+0.0) | 54.3 | +0.0 |
 | Qwen3-Reranker-8B | paper | 73.2 | 66.8 | 84.0 | 37.3 | 79.9 | 43.1 | 46.2 | 61.5 | |
@@ -112,7 +112,7 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Qwen3-8B (untuned), S1Rank q. | paper | 70.4 | 64.9 | 80.2 | 34.1 | 72.8 | 24.0 | 37.1 | 54.8 | |
 | Qwen3-8B (untuned), S1Rank q. | **ours** | 70.4 (+0.0) | 64.9 (+0.0) | 80.2 (+0.0) | 34.1 (+0.0) | 72.8 (+0.0) | 24.0 (-0.0) | 37.1 (-0.0) | 54.8 | -0.0 |
 | Kev-8B isolated, S1Rank q. | paper | 71.2 | 62.1 | 80.8 | 35.2 | 73.9 | 26.5 | 40.0 | 55.7 | |
-| Kev-8B isolated, S1Rank q. | **ours** | 71.2 (+0.0) | 62.1 (+0.0) | 80.8 (+0.0) | pending | pending | pending | pending | – |  |
+| Kev-8B isolated, S1Rank q. | **ours** | 71.2 (+0.0) | 62.1 (+0.0) | 80.8 (+0.0) | 35.2 (+0.0) | 73.9 (+0.0) | 26.5 (+0.0) | pending | – |  |
 | Jev joint, S1Rank q. | paper | 73.3 | 71.4 | 85.0 | 38.2 | 81.0 | 39.9 | 46.8 | 62.2 | |
 | Jev joint, S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
 
@@ -145,15 +145,24 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Qwen3-0.6B, answer q. | 16.1 | 22.2 | 7.6 | 6.2 | 41.8 | 4.2 | 6.5 | 1.5 | 4.7 | 12.3 |
 | Qwen3-0.6B, task q. | 16.1 | 22.2 | 7.6 | 6.9 | 33.5 | 4.3 | 6.4 | 5.3 | 5.0 | 11.9 |
 | Kev-0.6B isolated, answer q. | 19.4 | 24.4 | 7.3 | 0.6 | 62.1 | 7.6 | 17.1 | 7.6 | 11.4 | 17.5 |
-| Kev-0.6B isolated, task q. | 19.4 | 24.4 | 7.3 | 6.3 | 70.1 | 5.6 | 15.6 | 4.6 | – | – |
+| Kev-0.6B isolated, task q. | 19.4 | 24.4 | 7.3 | 6.3 | 70.1 | 5.6 | 15.6 | 4.6 | 12.8 | 18.4 |
+| Kev-0.6B joint, answer q. | – | – | 2.2 | – | – | – | – | – | – | – |
+| Kev-0.6B joint, task q. | – | – | 2.2 | 2.1 | 54.7 | 2.5 | – | – | – | – |
 | Qwen3-Reranker-0.6B, web instr. | 51.1 | 77.6 | 39.5 | 68.9 | 88.3 | 20.2 | 86.0 | 31.6 | 39.0 | 55.8 |
 | Qwen3-Reranker-0.6B, task instr. | 53.2 | 79.3 | 42.6 | 75.5 | 86.9 | 21.5 | 88.5 | 36.4 | 41.8 | 58.4 |
 | Qwen3-8B, answer q. | 45.6 | 53.1 | 29.7 | 15.0 | 68.7 | 17.0 | 49.1 | 15.6 | 17.8 | 34.6 |
-| Qwen3-8B, task q. | – | – | 29.7 | 36.4 | – | 16.9 | – | – | – | – |
-| Kev-8B isolated, answer q. | – | – | 32.4 | – | – | – | – | – | – | – |
-| Kev-8B isolated, task q. | – | – | 32.4 | 35.9 | – | 19.5 | – | – | – | – |
+| Qwen3-8B, task q. | 45.6 | 53.1 | 29.7 | 36.4 | 83.9 | 16.9 | 45.6 | 15.0 | 24.3 | 38.9 |
+| Kev-8B isolated, answer q. | – | – | 32.4 | 15.0 | 77.6 | 18.4 | – | – | – | – |
+| Kev-8B isolated, task q. | – | – | 32.4 | 35.9 | 84.4 | 19.5 | – | – | – | – |
 | Qwen3-Reranker-8B, web instr. | 57.2 | 78.8 | 45.4 | 79.4 | 85.8 | 23.4 | 88.5 | 36.5 | 39.8 | 59.4 |
-| Qwen3-Reranker-8B, task instr. | – | – | 49.3 | 82.9 | – | – | – | – | – | – |
+| Qwen3-Reranker-8B, task instr. | 63.9 | 81.0 | 49.3 | 82.9 | 90.2 | 26.6 | 89.6 | 37.2 | – | – |
+
+BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2CR):
+
+| | NQ | HotpotQA | FiQA | ArguAna | Quora | SCIDOCS | FEVER | C-FEVER | CQADup |
+|---|---|---|---|---|---|---|---|---|---|
+| BM25, all queries | 30.5 | 63.3 | 23.6 | 39.7 | 78.9 | 14.9 | 65.1 | 16.5 | 30.2 |
+| BM25, sample | 31.6 | 62.9 | 22.6 | 38.0 | 78.4 | 15.3 | 62.4 | 16.1 | 30.1 |
 
 ### 4.3 Statistics on our per-query results
 
@@ -166,15 +175,15 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Kev-0.6B isolated | 35.3 [27.0, 43.8] ✓ | 30.5 [23.7, 37.4] ✓ | 56.1 [48.3, 63.8] ✓ | 16.5 [13.9, 19.2] ✓ | 15.4 [12.4, 18.5] ✓ | 14.1 [10.3, 18.0] ✓ | 23.0 [20.8, 25.3] ✓ |
 | Qwen3-Reranker-0.6B | 69.5 [62.6, 76.1] ✓ | 64.1 [57.3, 70.5] ✓ | 86.1 [80.9, 90.8] ✓ | 36.3 [32.9, 39.9] ✓ | 76.6 [72.7, 80.4] ✓ | 35.8 [29.5, 41.9] ✓ | 42.7 [40.2, 45.3] ✓ |
 | Qwen3-8B | 67.3 [59.1, 75.2] ✓ | 63.7 [57.1, 70.0] ✓ | 77.5 [72.6, 82.2] ✓ | 32.7 [29.6, 36.0] ✓ | 73.3 [69.0, 77.4] ✓ | 25.5 [19.3, 31.7] ✓ | 31.6 [29.1, 34.1] ✓ |
-| Kev-8B joint | 62.7 [55.2, 69.7] ✓ | 55.2 [47.5, 62.6] ✓ | 53.1 [45.7, 60.6] ✓ | 20.4 [17.5, 23.3] ✓ | – | – | – |
+| Kev-8B joint | 62.7 [55.2, 69.7] ✓ | 55.2 [47.5, 62.6] ✓ | 53.1 [45.7, 60.6] ✓ | 20.4 [17.5, 23.3] ✓ | 17.9 [14.7, 21.3] ✓ | – | – |
 | Kev-8B isolated | 69.0 [61.9, 75.8] ✓ | 63.1 [56.3, 69.7] ✓ | 80.6 [75.2, 85.7] ✓ | 33.8 [30.4, 37.2] ✓ | 69.8 [65.3, 74.1] ✓ | 25.2 [20.3, 30.1] ✓ | 39.0 [36.3, 41.8] ✓ |
 | Qwen3-Reranker-8B | 73.2 [66.4, 79.6] ✓ | 66.8 [60.3, 72.9] ✓ | 84.0 [78.7, 88.9] ✓ | 37.3 [33.9, 40.9] ✓ | 79.9 [76.2, 83.4] ✓ | 43.1 [36.3, 49.7] ✓ | 46.2 [43.5, 48.9] ✓ |
 | Qwen3-0.6B, S1Rank q. | 32.5 [26.4, 39.2] ✓ | 30.1 [24.2, 36.1] ✓ | 50.5 [43.6, 57.6] ✓ | 16.2 [13.6, 19.0] ✓ | 18.7 [15.3, 22.2] ✓ | 11.5 [8.2, 15.1] ✓ | 14.2 [12.5, 15.9] ✓ |
 | Qwen3-8B, S1Rank q. | 70.4 [62.8, 77.6] ✓ | 64.9 [58.4, 71.1] ✓ | 80.2 [75.5, 84.9] ✓ | 34.1 [30.8, 37.6] ✓ | 72.8 [68.6, 76.9] ✓ | 24.0 [18.4, 29.7] ✓ | 37.1 [34.5, 39.8] ✓ |
 | Kev-0.6B isolated, S1Rank q. | 33.4 [25.0, 42.1] ✓ | 29.3 [22.8, 35.9] ✓ | 58.2 [50.9, 65.3] ✓ | 16.9 [14.2, 19.7] ✓ | 16.2 [13.1, 19.4] ✓ | 13.0 [9.6, 16.5] ✓ | 21.5 [19.3, 23.7] ✓ |
-| Kev-8B isolated, S1Rank q. | 71.2 [64.3, 77.8] ✓ | 62.1 [55.0, 69.0] ✓ | 80.8 [75.7, 85.6] ✓ | – | – | – | – |
+| Kev-8B isolated, S1Rank q. | 71.2 [64.3, 77.8] ✓ | 62.1 [55.0, 69.0] ✓ | 80.8 [75.7, 85.6] ✓ | 35.2 [31.8, 38.7] ✓ | 73.9 [69.8, 78.0] ✓ | 26.5 [21.6, 31.5] ✓ | – |
 
-Paper value inside our 95% CI: 77 of 77 cells.
+Paper value inside our 95% CI: 81 of 81 cells.
 
 #### Reproduction: paired t-tests per backbone (Holm over 7 collections, α = 0.05)
 
@@ -204,13 +213,14 @@ Paper value inside our 95% CI: 77 of 77 cells.
 |---|---|---|---|---|---|---|---|---|---|---|
 | ∗ reranker − Kev isolated | **+31.7** | **+53.2** | **+32.2** | **+68.3** | **+26.2** | **+12.6** | **+68.9** | **+24.0** | **+27.6** | 9/9 |
 | † Kev isolated − untuned | +3.3 | +2.2 | -0.3 | **-5.6** | **+20.3** | **+3.4** | **+10.6** | **+6.1** | **+6.8** | 6/9 |
+| ‡ Kev joint − isolated | – | – | **-5.1** | – | – | – | – | – | – | 1/1 |
 
 **Qwen3-8B**
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | – | – | **+13.1** | – | – | – | – | – | – | 1/1 |
-| † Kev isolated − untuned | – | – | **+2.7** | – | – | – | – | – | – | 1/1 |
+| ∗ reranker − Kev isolated | – | – | **+13.1** | **+64.5** | **+8.2** | **+4.9** | – | – | – | 4/4 |
+| † Kev isolated − untuned | – | – | **+2.7** | -0.1 | **+8.9** | **+1.4** | – | – | – | 3/4 |
 
 
 #### Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)
@@ -220,10 +230,11 @@ Datasets where the task question equals the paper's one (NQ, HotpotQA, FiQA for 
 | System | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack |
 |---|---|---|---|---|---|---|---|---|---|
 | Qwen3-0.6B | = | = | = | +0.7 | -8.3* | +0.1 | -0.1 | +3.8* | +0.3 |
-| Qwen3-8B | = | = | = | +21.4* | – | -0.1 | – | – | – |
-| Kev-0.6B isolated | = | = | = | +5.6* | +8.0* | -2.0* | -1.5 | -3.0* | – |
+| Qwen3-8B | = | = | = | +21.4* | +15.1* | -0.1 | -3.5* | -0.6 | +6.5* |
+| Kev-0.6B isolated | = | = | = | +5.6* | +8.0* | -2.0* | -1.5 | -3.0* | +1.3* |
+| Kev-8B isolated | = | = | = | +20.9* | +6.7* | +1.1* | – | – | – |
 | Qwen3-Reranker-0.6B | +2.1* | +1.7* | +3.0* | +6.6* | -1.4* | +1.4* | +2.5* | +4.8* | +2.8* |
-| Qwen3-Reranker-8B | – | – | +3.9* | +3.5* | – | – | – | – | – |
+| Qwen3-Reranker-8B | +6.7* | +2.3* | +3.9* | +3.5* | +4.4* | +3.2* | +1.1* | +0.6 | – |
 
 All rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv`.
 <!-- RESULTS:END -->
@@ -255,3 +266,4 @@ repro/update_results.sh   # merge finished shards, rebuild results/*.md
 | 2026-12-03 08:54 | **Whole 0.6B triplet reproduced**: untuned Qwen3-0.6B 26.9, Kev-0.6B joint 15.1, Kev-0.6B isolated 27.3, Qwen3-Reranker-0.6B 58.7 (7-collection averages, all equal to the paper; every cell within 0.2). Untuned Qwen3-8B (53.1) and Qwen3-Reranker-8B (61.5) also equal the paper; S1Rank-question ablation matches for untuned 0.6B/8B and Kev-0.6B. Extension: 0.6B systems complete on all 9 sets (Qwen3-Reranker-0.6B 55.8 avg vs BM25 39.7, Kev-0.6B isolated 17.5, untuned Qwen3-0.6B 12.3); the task instruction lifts Qwen3-Reranker-0.6B to 58.4. Added Kev-0.6B joint on the extension. Still running: Kev-8B (both modes), 8B extension systems. |
 | 2026-12-03 08:55 | Kev-8B isolated reproduced on all 7 collections (avg 54.3 = paper, every cell +0.0). Kev-8B joint 4/7 done (all equal to the paper so far). Running: Kev-8B joint (NFC→DBP), Kev-8B isolated S1Rank question, extension 8B systems and Kev-0.6B joint. |
 | 2026-12-03 08:56 | Calibration (paper RQ2) also reproduces: ECE and Brier on the judged DL19/DL20 pairs equal the paper's to 3 decimals for all 12 finished system/question rows (one cell 0.001 off). New table `results/calibration.md`. |
+| 2026-12-03 09:17 | Extension: untuned Qwen3-8B done on all 9 sets (paper's question 34.6 avg, task question 38.9: ArguAna 15.0→36.4, Quora 68.7→83.9); Kev-0.6B isolated task question 18.4 vs 17.5. Qwen3-Reranker-8B task instructions better on all 8 finished sets (e.g. NQ 57.2→63.9). BM25 on the 500-query samples is within 1–3 points of the full sets (new table). Reproduction: Kev-8B joint 5/7, Kev-8B isolated S1Rank question 6/7, all equal to the paper. |

@@ -161,6 +161,14 @@ def extension(ours: pd.DataFrame, samples: dict) -> str:
             continue
         avg = sum(vals) / len(vals) if all(v == v for v in vals) else float("nan")
         lines.append(f"| {label} | " + " | ".join(fmt(v) for v in vals) + f" | {fmt(avg)} |")
+    # Is the sample representative? BM25 on the sample vs on all test queries (= Pyserini 2CR).
+    full = [cqa_mean(ours, "bm25", "", lambda d: "") if d == "cqadupstack" else lookup(ours, "bm25", "", d)
+            for d in EXT]
+    lines += ["", "BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2CR):", "",
+              "| | " + " | ".join(EXT_LABEL[d] for d in EXT) + " |", "|" + "---|" * (len(EXT) + 1),
+              "| BM25, all queries | " + " | ".join(fmt(v) for v in full) + " |",
+              "| BM25, sample | " + " | ".join(fmt(cqa_mean(ours, "bm25", "", subset_of) if d == "cqadupstack"
+                                                  else lookup(ours, "bm25", "", d, subset_of(d))) for d in EXT) + " |"]
     return "\n".join(lines)
 
 

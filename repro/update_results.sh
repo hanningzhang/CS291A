@@ -12,6 +12,8 @@ $W/venv/bin/python $C/repro/make_tables.py --paper $W/decision-rerank/results/re
   --ours $W/results_ours/results.csv --out $C/results --samples "$SAMPLES" > /dev/null
 $W/venv/bin/python $C/repro/analysis.py --outputs $W/outputs --paper $W/decision-rerank/results/results.csv \
   --out $C/results/analysis.md > /dev/null
+$W/venv/bin/python $C/repro/make_figures.py --paper $W/decision-rerank/results/results.csv \
+  --ours $W/results_ours/results.csv --out $C/results/figures > /dev/null 2>&1
 echo "tables -> $C/results"
 # Put the tables into README.md between the RESULTS markers.
 python3 - <<'PY'
@@ -21,7 +23,10 @@ rep = open(f"{C}/results/reproduction.md").read().strip()
 ext = open(f"{C}/results/extension.md").read().strip()
 cal = open(f"{C}/results/calibration.md").read().strip()
 ana = open(f"{C}/results/analysis.md").read().strip().replace("## ", "#### ")
-block = ("### 4.1 Reproduction (7 collections)\n\n" + rep +
+figs = ("![ours vs paper](results/figures/fig1_ours_vs_paper.png)\n\n"
+        "![triplets](results/figures/fig2_triplets.png)\n\n"
+        "![task questions](results/figures/fig3_task_questions.png)\n\n")
+block = (figs + "### 4.1 Reproduction (7 collections)\n\n" + rep +
          "\n\n#### Calibration (RQ2 metrics)\n\n" + cal + "\n\n### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)\n\n" + ext +
          "\n\n### 4.3 Statistics on our per-query results\n\n" + ana +
          "\n\nAll rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv`.")

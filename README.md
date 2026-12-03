@@ -1,7 +1,8 @@
 # CS291A · System One decision models for search
 
 Course project by Haonan Ge, Chengxuan Qian, Hanning Zhang. Slides: `System One Decision Models for Search (1).pdf`.
-This README is the running record of the experiments on slides 17–18 and is updated about every 30 minutes.
+This README is the record of the experiments on slides 17–18 (run on 2026-12-03; final). Start with **Key findings**;
+draft slide text is in `notes/slides_17_18.md`, a fact-check of the deck in `notes/slide_fact_check.md`.
 
 ## 1. Background
 
@@ -1232,6 +1233,19 @@ ids), `scores_shard*.jsonl` (vLLM), `scores_hf_shard*.jsonl` (fp32), `summary.js
 All rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv`.
 <!-- RESULTS:END -->
 
+## What is incomplete and why
+
+| Missing | Why | Impact |
+|---|---|---|
+| All Jev rows (Tables 1–4) | No TypeSafe API key. The client code is ready (`jev-1.13.0`, $0.042 per 1M input tokens). Joint + isolated with the paper's question on 10 collections would cost about $4.6, or $9.4 with S1Rank's question too (the paper's own API costs) | The closed-model comparison point (paper: Jev joint 59.1 Avg10) is taken from the paper, not rerun |
+| Authors' own reranker fine-tunes (Ours-9B, Ours-27B) | Their LoRA adapters are not released | The 27B "tie" (Kev-27B 60.1 vs Ours-27B 59.6) cannot be checked; we reproduce Kev-27B and Clef only |
+| Per-query / per-passage comparison with the paper | The paper's footnote promises raw outputs, but the public repo releases only per-collection aggregates (`results.csv`) | We compare per collection (CIs) and against every released significance test whose systems we reran (376 of 380 agree), not query by query |
+| Table 2 literature rows (RankGPT-4, RankZephyr-7B, Set-Encoder, Laya) | The paper itself takes most of them from the literature; Set-Encoder needs a separate `transformers < 5` environment; RankZephyr and Laya were not attempted in the 12 h | Context only; bge-reranker-v2-m3 and monoT5-3B were rerun and match on TREC DL |
+| Extension on full query sets | 500 seeded queries per set (100 per CQADupStack forum) to fit the time budget | BM25 on the samples is within 1–3 points of the full sets; CIs in `results/extra_analyses.md` |
+| Extension coverage | Task-specific questions only for the Qwen3-0.6B/8B systems; Kev-8B joint and Clef (27B) not run on the new sets (40k-token BEIR states, too slow) | The Qwen3.5 / 27B rows use the paper's question only |
+| `causal-conv1d` kernel for Qwen3.5 | Not built (no CUDA 13 toolchain); transformers' exact PyTorch fallback is used | Qwen3.5 rows still within ±0.1 Avg10 of the paper |
+| System Two experiment | One model (untuned Qwen3-8B), TREC DL 2019/20 only, greedy thinking | Indicative, not general |
+
 ## 6. How to rerun
 
 The scripts in `repro/` were written for this cluster. They hard-code the work directory
@@ -1319,3 +1333,4 @@ repro/update_results.sh
 | 2026-12-03 16:56 | Extension, 27B: Kev-27B isolated beats untuned Qwen3.8-27B on 6 of the 8 finished new sets (e.g. FEVER 81.5 vs 70.5, HotpotQA 68.1 vs 65.6) but not on ArguAna (43.6 vs 44.2) or Quora (65.2 vs 74.4); CQADupStack forums finishing. Clef-Flash isolated on the new sets: 37.9 avg (untuned Qwen3.5-9B 38.9, Prism-9B 49.3). |
 | 2026-12-03 17:10 | Last extension finished: Kev-27B isolated on the 9 new sets averages 49.0 vs 46.8 for untuned Qwen3.8-27B (better on 7 of 9) — the paper's 27B exception carries over to new data; it still trails the 0.6B Qwen3-Reranker (55.8). All experiments complete; tables, analyses and figures regenerated. |
 | 2026-12-03 17:24 | Checkpoint: nothing running; results final. |
+| 2026-12-03 17:38 | **Final.** All experiments finished and merged; added "What is incomplete and why". Summary: every released open model of the paper's Tables 1–4 reproduced (490/490 cells inside our 95% CI, 376/380 released significance decisions agree); the conclusion holds on 9 more BEIR sets; further experiments in section 5. |

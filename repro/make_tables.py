@@ -46,6 +46,9 @@ SYSTEMS = [
     ("clef-flash-joint", "answer", "Clef-Flash joint"),
     ("clef-flash-isolated", "answer", "Clef-Flash isolated"),
     ("prism-9b", "none", "Prism-9B (reranker FT)"),
+    ("qwen3.8-27b-prompted-answer", "none", "Qwen3.8-27B (untuned)"),
+    ("kev-27b-joint", "answer", "Kev-27B joint"),
+    ("kev-27b-isolated", "answer", "Kev-27B isolated"),
     ("jev-joint", "answer", "Jev joint"),
     ("jev-isolated", "answer", "Jev isolated"),
 ]
@@ -201,7 +204,9 @@ def ladder(ours: pd.DataFrame) -> str:
         for q in LADDER_Q:
             system, phrasing = sysq(base, q)
             nd = _mean([get(ours, system, phrasing, d, "nDCG@10") for d in LADDER_SETS])
-            ece = _mean([get(ours, system, phrasing, d, "ECE") for d in ("dl19", "dl20")])
+            eces = [get(ours, system, phrasing, d, "ECE") for d in ("dl19", "dl20", "dl21", "dl22", "dl23")]
+            eces = [e for e in eces if e == e]
+            ece = sum(eces) / len(eces) if eces else float("nan")
             cells.append("–" if nd != nd else f"{100 * nd:.1f} / " + ("–" if ece != ece else f"{ece:.3f}"))
         if any(c != "–" for c in cells):
             lines.append(f"| {label} | " + " | ".join(cells) + " |")
@@ -302,8 +307,8 @@ def main() -> None:
                 + calibration(paper, ours) + "\n")
     with open(os.path.join(args.out, "ladder.md"), "w") as f:
         f.write("Question strictness and paraphrases (TREC DL grades: 1 related, 2 answers, 3 dedicated + exact): "
-                "nDCG@10 ×100 averaged over DL19, DL20, TREC-COVID, DBPedia, and ECE on judged DL19/DL20 pairs at "
-                "grade ≥ 2. *answer* = the paper's question, *s1rank* = S1Rank's.\n\n" + ladder(ours) + "\n")
+                "nDCG@10 ×100 averaged over DL19, DL20, TREC-COVID, DBPedia, and ECE on judged TREC DL pairs at "
+                "grade ≥ 2 (mean over the DL19–23 sets run so far). *answer* = the paper's question, *s1rank* = S1Rank's.\n\n" + ladder(ours) + "\n")
     with open(os.path.join(args.out, "scale.md"), "w") as f:
         f.write("Does scale close the gap? Untuned Qwen3 models of increasing size asked the paper's question "
                 "(nDCG@10 ×100), against the 0.6B/8B reranker fine-tunes.\n\n" + scale(ours) + "\n")

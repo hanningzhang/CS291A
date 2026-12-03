@@ -1,4 +1,4 @@
-Question strictness and paraphrases (TREC DL grades: 1 related, 2 answers, 3 dedicated + exact): nDCG@10 ×100 averaged over DL19, DL20, TREC-COVID, DBPedia, and ECE on judged DL19/DL20 pairs at grade ≥ 2. *answer* = the paper's question, *s1rank* = S1Rank's.
+Question strictness and paraphrases (TREC DL grades: 1 related, 2 answers, 3 dedicated + exact): nDCG@10 ×100 averaged over DL19, DL20, TREC-COVID, DBPedia, and ECE on judged TREC DL pairs at grade ≥ 2 (mean over the DL19–23 sets run so far). *answer* = the paper's question, *s1rank* = S1Rank's.
 
 | System | related nDCG / ECE | s1rank nDCG / ECE | answer nDCG / ECE | answer_p1 nDCG / ECE | answer_p2 nDCG / ECE | exact nDCG / ECE |
 |---|---|---|---|---|---|---|

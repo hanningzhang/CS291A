@@ -48,6 +48,12 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Clef-Flash isolated | **ours** | 67.5 (-0.2) | 69.6 (-0.0) | 64.8 (+0.2) | 43.9 (+0.1) | 42.9 (-0.2) | 80.8 (+0.3) | pending | pending | pending | pending | – | – |  |  |
 | Prism-9B (reranker FT) | paper | 74.0 | 71.1 | 71.0 | 51.6 | 44.2 | 83.0 | 37.2 | 79.8 | 34.7 | 43.2 | 60.4 | 59.0 | | |
 | Prism-9B (reranker FT) | **ours** | 74.0 (+0.0) | 71.0 (-0.0) | 70.9 (-0.1) | 51.6 (+0.0) | 44.3 (+0.0) | 83.1 (+0.0) | 37.2 (-0.0) | 79.8 (-0.0) | 34.8 (+0.1) | 43.1 (-0.0) | 60.4 | 59.0 | -0.0 | -0.0 |
+| Qwen3.8-27B (untuned) | paper | 71.9 | 68.7 | 66.9 | 45.8 | 44.7 | 82.6 | 37.2 | 74.5 | 30.1 | 41.7 | 58.1 | 56.4 | | |
+| Qwen3.8-27B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-27B joint | paper | 72.8 | 72.9 | 70.7 | 50.9 | 49.2 | 83.9 | 38.4 | 81.1 | 36.1 | 44.9 | 61.4 | 60.1 | | |
+| Kev-27B joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-27B isolated | paper | 73.6 | 70.5 | 70.1 | 50.5 | 46.7 | 83.2 | 37.9 | 80.6 | 32.1 | 45.2 | 60.5 | 59.0 | | |
+| Kev-27B isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
 | Jev joint | paper | 73.0 | 70.9 | 70.7 | 50.3 | 46.1 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | 59.1 | | |
 | Jev joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
 | Jev isolated | paper | 71.1 | 68.1 | 68.5 | 47.2 | 45.2 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | 57.1 | | |

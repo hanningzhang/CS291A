@@ -45,7 +45,7 @@ def style(ax):
 
 def val(df, system, phrasing, dataset, subset=""):
     m = (df.job == "rerank") & (df.system == system) & (df.dataset == dataset) & (df.phrasing == phrasing)
-    m &= (df.first_stage == "bm25-d100") & (df.subset == subset) & (df.variant == "")
+    m &= (df.first_stage.isin(["bm25-d100", "official-d100"])) & (df.subset == subset) & (df.variant == "")
     r = df[m]
     return 100 * float(r.iloc[-1]["nDCG@10"]) if len(r) else float("nan")
 
@@ -246,19 +246,19 @@ def fig6(ours, out):
     ax.plot(xs, ys, color=ROLE["untuned"], linewidth=2, marker="o", markersize=7, markeredgecolor="white", zorder=3,
             label="Untuned Qwen3 (dense)")
     for x, y in zip(xs, ys):
-        ax.text(x, y + 1.2, f"{y:.1f}", ha="center", fontsize=7.5, color=INK)
+        ax.text(x, y - 3.6, f"{y:.1f}", ha="center", fontsize=7.5, color=INK)
     moe = avg10(ours, "qwen3-30b-a3b-prompted-answer", "none")
     if moe == moe:
         ax.plot([3.0, 30.0], [moe, moe], color=ROLE["untuned"], linewidth=1, linestyle=":", zorder=2)
-        for x in (3.0, 30.0):
-            ax.plot(x, moe, marker="D", color=ROLE["untuned"], markersize=6, markeredgecolor="white", zorder=3)
-        ax.text(30.0, moe - 3.2, f"30B-A3B MoE {moe:.1f}\n(3B active … 30B total)", ha="center", fontsize=7, color=INK2)
+        ax.plot([3.0, 30.0], [moe, moe], linestyle="", marker="D", color=ROLE["untuned"], markersize=6,
+                markeredgecolor="white", zorder=3, label=f"Untuned Qwen3-30B-A3B MoE {moe:.1f} (at 3B active / 30B total)")
     for s, lab, c in (("qwen3-reranker-0.6b", "Qwen3-Reranker-0.6B", ROLE["reranker"]),
                       ("qwen3-reranker-8b", "Qwen3-Reranker-8B", "#ee7fac")):
         v = avg10(ours, s, "none")
         if v == v:
             ax.axhline(v, color=c, linewidth=1.5, linestyle=(0, (4, 2)), zorder=1)
             ax.text(0.55, v + 0.8, f"{lab} {v:.1f}", fontsize=7.5, color=INK2)
+    ax.legend(frameon=False, fontsize=7.5, loc="lower right", labelcolor=INK)
     ax.set_xscale("log")
     ax.set_xticks([0.6, 1.7, 4, 8, 14, 32], ["0.6B", "1.7B", "4B", "8B", "14B", "32B"])
     ax.set_xlabel("Parameters (log scale)", color=INK2, fontsize=9)

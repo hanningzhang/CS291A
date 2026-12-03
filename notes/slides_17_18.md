@@ -22,6 +22,8 @@ All numbers are nDCG@10 ×100 on the BM25 top-100 unless noted, taken from `resu
   others are borderline at the Holm threshold.
 - Calibration (ECE, Brier) matches to about 0.001 (Clef 27B up to 0.006). The fixed-cutoff and count statistics (RQ2)
   match on DL19/DL20.
+- Tables 2 and 3 as well: the context rerankers (bge-reranker-v2-m3, monoT5-3B) on TREC DL, and post-hoc temperature
+  and Platt scaling for all 7 rerankers, match the paper.
 - The conclusion holds:
   - Reranker fine-tune ≫ decision fine-tune ≈ untuned. For example, the 10-collection average at 0.6B is
     Qwen3-Reranker 56.1 vs Kev 27.3 vs untuned 26.6; at 8B it is 59.4 / 51.7 / 51.1.

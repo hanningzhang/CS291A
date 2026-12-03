@@ -99,6 +99,10 @@ possible, for lack of an API key).
   t = 2.53 / 2.59 (ours) vs 2.70 (paper) sit right at the Holm threshold; both 27B models run in bf16. ECE/Brier match to about 0.001, except Clef (27B) (up to 0.006). The fixed-cutoff and count statistics
   (F1@.5, regret, |S|, count MAE), checked on DL19/DL20 for the Qwen3 systems, match to about 0.01 (sections 4.3,
   5.6).
+- **Tables 2 and 3 too.**
+  - The context rerankers bge-reranker-v2-m3 and monoT5-3B reproduce the paper's own TREC DL runs to ±0.1.
+  - Table 3's post-hoc calibration (temperature / Platt scaling fitted on 1,000 MS MARCO dev queries) matches for all 7
+    rerankers. ECE native / T / P and F1@.5 native / P are equal, with one cell 0.1 off.
 - **The conclusion holds: reranker fine-tune ≫ decision fine-tune ≈ untuned, up to 9B.** 10-collection averages
   (untuned / best decision fine-tune / reranker fine-tune):
 
@@ -381,13 +385,13 @@ Paper Table 3, post-hoc calibration of the reranker fine-tunes: temperature (T) 
 
 | Reranker | ECE N paper / ours | ECE T paper / ours | ECE P paper / ours | F1@.5 N paper / ours | F1@.5 P paper / ours |
 |---|---|---|---|---|---|
-| Qwen3-Reranker-0.6B | 0.511 / pending | 0.326 / pending | 0.226 / pending | 31.8 / pending | 6.3 / pending |
-| Qwen3-Reranker-8B | 0.257 / pending | 0.237 / pending | 0.227 / pending | 46.3 / pending | 7.4 / pending |
-| Prism-0.8B | 0.243 / pending | 0.229 / pending | 0.237 / pending | 46.9 / pending | 5.7 / pending |
-| Prism-4B | 0.218 / pending | 0.202 / pending | 0.238 / pending | 51.0 / pending | 5.7 / pending |
-| Prism-9B | 0.242 / pending | 0.233 / pending | 0.238 / pending | 50.7 / pending | 5.7 / pending |
-| monoT5-3B | 0.312 / pending | 0.257 / pending | 0.232 / pending | 42.0 / pending | 5.8 / pending |
-| bge-reranker-v2-m3 | 0.231 / pending | 0.226 / pending | 0.236 / pending | 48.2 / pending | 5.7 / pending |
+| Qwen3-Reranker-0.6B | 0.511 / 0.511 | 0.326 / 0.326 | 0.226 / 0.226 | 31.8 / 31.8 | 6.3 / 6.3 |
+| Qwen3-Reranker-8B | 0.257 / 0.257 | 0.237 / 0.237 | 0.227 / 0.227 | 46.3 / 46.3 | 7.4 / 7.4 |
+| Prism-0.8B | 0.243 / 0.243 | 0.229 / 0.229 | 0.237 / 0.237 | 46.9 / 46.9 | 5.7 / 5.7 |
+| Prism-4B | 0.218 / 0.218 | 0.202 / 0.202 | 0.238 / 0.238 | 51.0 / 51.0 | 5.7 / 5.7 |
+| Prism-9B | 0.242 / 0.242 | 0.233 / 0.233 | 0.238 / 0.238 | 50.7 / 50.8 | 5.7 / 5.7 |
+| monoT5-3B | 0.312 / 0.312 | 0.257 / 0.257 | 0.232 / 0.232 | 42.0 / 42.0 | 5.8 / 5.8 |
+| bge-reranker-v2-m3 | 0.231 / 0.231 | 0.226 / 0.226 | 0.236 / 0.236 | 48.2 / 48.2 | 5.7 / 5.7 |
 
 ### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)
 
@@ -947,7 +951,7 @@ Judged pairs only (cdm.evaluation.calibration, 15 bins). The paper scores every 
 
 ### 5.7 Rerank depth, BM25 fusion, agreement, cost
 
-Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 15:00 UTC; 1036 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
+Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 15:49 UTC; 1050 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
 
 #### (a) Rerank depth
 
@@ -989,7 +993,7 @@ nDCG@10 ×100 when only the BM25 top-k is reranked by the stored score and the r
 | Qwen3-Reranker-8B, web instr. | 47.9 | 53.0 | 55.4 | 57.4 | 59.4 | 100 | +0.0 | 1/9 |
 | Qwen3-Reranker-8B, task instr. | 49.4 | 55.2 | 57.9 | 60.2 | 62.8 | 100 | +0.0 | 0/9 |
 
-Parity check: k = 100 reproduces the stored perquery.csv for all 1036 configurations (max |Δ nDCG@10| = 1.1e-16).
+Parity check: k = 100 reproduces the stored perquery.csv for all 1050 configurations (max |Δ nDCG@10| = 1.1e-16).
 
 #### (b) Fusion with BM25
 
@@ -1301,3 +1305,4 @@ repro/update_results.sh
 | 2026-12-03 15:01 | **All runs finished.** Paper Table 4 complete for every backbone (S1Rank vs paper's question: all 22 rows within ±0.3). Final checks: the paper's value lies inside our 95% CI in 490 of 490 cells (49 rows × 10 collections); 376 of 380 released significance decisions agree (188/190 per question). Extension complete for Kev-4B / Kev-9B isolated (35.5 / 32.5 avg, below their untuned bases). |
 | 2026-12-03 15:04 | Last additions launched: the paper's Table 2 context rerankers (bge-reranker-v2-m3, monoT5-3B) on 10 collections, and Table 3's post-hoc calibration (temperature / Platt scaling fitted on 1,000 MS MARCO dev queries with the authors' `cdm posthoc`) for 7 rerankers. |
 | 2026-12-03 15:25 | Table 2 context rerankers: bge-reranker-v2-m3 and monoT5-3B reproduce the paper's own TREC DL 2019–2023 runs to ±0.1 (the paper takes their BEIR cells from the literature; our full 10-collection reruns average 57.0 / 57.2 vs the paper's literature-mixed 56.6 / 57.5). Post-hoc calibration waits for the last 3 MS MARCO dev runs. |
+| 2026-12-03 15:49 | Paper Table 3 post-hoc columns reproduced: temperature / Platt scaling of 7 rerankers fitted on 1,000 MS MARCO dev queries (authors' `cdm posthoc`) gives the paper's ECE N/T/P and F1@.5 N/P (one cell 0.1 off). With this every table of the paper (1–4) is reproduced for all released open models; only Jev (no API key) and the authors' unreleased fine-tunes are missing. |

@@ -85,23 +85,56 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 
 ## Key findings
 
-**Reproduction (7 collections, all open-model systems in scope).**
-- Every one of the 84 cells (12 system/question rows × 7 collections) equals the paper's released value within 0.2
-  nDCG@10, and the paper's value lies inside our query-bootstrap 95% CI in 84 of 84 cells. Calibration (ECE, Brier on
-  judged DL19/DL20 pairs) matches to 3 decimals. BM25 matches exactly (Pyserini 2CR).
-- The paper's conclusions reproduce. Reranker fine-tuning beats decision fine-tuning on every collection (7-collection
-  mean: Qwen3-Reranker-0.6B 58.7 vs Kev-0.6B 27.3; Qwen3-Reranker-8B 61.5 vs Kev-8B 54.3). Decision tuning adds almost
-  nothing over the untuned model (Kev isolated vs untuned: +0.4 at 0.6B, +1.2 at 8B; significant only on DBPedia, as
-  in the paper). Joint mode hurts both Kevs badly (−12.2 at 0.6B, −17.5 at 8B vs isolated).
-- Significance markers match too. With Holm over our 7 collections, ∗ (reranker vs best Kev) is significant on 7/7 at
-  0.6B and on exactly the paper's 4 collections at 8B (NFC, SciFact, Touché, DBPedia), and † only on DBPedia for both
-  backbones. ‡ (joint vs isolated) is significant on all 7 for both; the paper has no ‡ on DL19/DL20 for Kev-8B (its
-  Holm correction is over 10 collections).
-- Not reproduced: Jev (no TypeSafe API key).
+**Reproduction: the paper reproduces almost exactly** (all 10 collections, every released model of Table 1 except
+the 27B Clef, which is running; Jev not possible without an API key).
+- **Per-collection agreement.** 300 of 300 per-collection cells (30 system/question rows × 10 collections) have the
+  paper's value inside our query-bootstrap 95% CI. The 10-collection averages equal the paper's to ±0.1 (Table 1 and
+  Table 4 rows). BM25 matches Pyserini 2CR exactly.
+- **Statistics.** All 160 paired t-test decisions the paper released agree with ours (Holm over 10 collections; max
+  |Δt| 0.37). The fixed-cutoff and count statistics (F1@.5, regret, |S|, count MAE) and ECE/Brier match to about 3
+  decimals (sections 4.3, 5.6).
+- **The conclusion holds: reranker fine-tune ≫ decision fine-tune ≈ untuned, up to 9B.** 10-collection averages
+  (untuned / best decision fine-tune / reranker fine-tune):
 
-**Extension (9 more BEIR/MTEB sets, sampled).** The ranking reranker FT ≫ untuned ≈ Kev holds on the new sets
-(Qwen3-Reranker beats Kev-0.6B isolated on 9/9, Holm-significant). Task-specific wording helps the 8B models
-(untuned Qwen3-8B +4.3 avg; Qwen3-Reranker with MTEB instructions +2.6 at 0.6B, +3.4 at 8B) but not untuned Qwen3-0.6B. Final numbers below.
+  | Backbone | Untuned | Best decision fine-tune | Reranker fine-tune |
+  |---|---|---|---|
+  | Qwen3-0.6B | 26.6 | 27.3 (Kev isolated) | 56.1 |
+  | Qwen3.5-0.8B | 33.8 | 34.2 | 57.1 (Prism) |
+  | Qwen3.5-4B | 52.4 | 49.9 | 58.7 (Prism) |
+  | Qwen3-8B | 51.1 | 51.7 | 59.4 |
+  | Qwen3.5-9B | 53.1 | 53.8 (Clef-Flash) | 59.0 (Prism) |
+
+  At 27B the decision fine-tune finally helps: Kev-27B joint 60.1 vs untuned Qwen3.8-27B 56.5, the paper's one
+  exception. Joint mode hurts the small Kevs (Kev-0.6B 15.1 vs 27.3 isolated).
+
+**Extension: the ordering holds on 9 more BEIR/MTEB sets (sampled queries; section 4.2).**
+- Qwen3-Reranker-0.6B averages 55.8, against 17.5 for Kev-0.6B isolated, 12.3 for untuned Qwen3-0.6B and 39.7 for BM25.
+  The reranker beats Kev on 9 of 9 sets (Holm-significant).
+- At 8B the averages are 59.4 for the reranker and 34.6 for untuned Qwen3-8B.
+- Small decision and untuned models fall far below BM25 outside "does it answer the query" tasks.
+- Task-specific wording matters there. It lifts untuned Qwen3-8B to 38.9 (ArguAna 15.0 → 36.4, Quora 68.7 → 83.9).
+  MTEB instructions lift Qwen3-Reranker by +2.6 at 0.6B and +3.4 at 8B.
+
+**Beyond the paper (section 5).**
+- **Scale.** Untuned Qwen3 plateaus at 50–54 (Avg10) from 4B to 32B. It never reaches the 0.6B reranker (56.1).
+- **Calibration follows the grade the question names.** For Kev-8B isolated, ECE on TREC DL 2019–23 at grade ≥ 2 goes:
+
+  | Question | related | S1Rank | answer | exact |
+  |---|---|---|---|---|
+  | ECE | 0.356 | 0.283 | 0.154 | 0.094 |
+
+  nDCG barely moves across these questions. The S1Rank question's "worse calibration" disappears when it is scored at
+  grade ≥ 1.
+- **Joint collapse has two causes.**
+  - Kev-8B loses 4.4 nDCG per doubling of the state length.
+  - Kev-0.6B favours documents late in the state. Reversing the order lifts joint DL19 from 23.1 to 41.9, and windows
+    of 2–5 documents beat isolated mode.
+- **Graded 0–3 relevance.** Kev's native Score question improves Kev-0.6B (+2.8 nDCG, ECE 0.50 → 0.15) and Kev-8B
+  (+2.1).
+- **System Two.** Thinking before the yes/no answer does not help untuned Qwen3-8B rank (DL19 −2.3, DL20 −0.7, not
+  significant).
+- **Cheap fixes.** BM25 fusion helps Kev-8B (+3.7 on the BEIR sets) but not the rerankers. Reranking only the top-10
+  rescues weak judges (untuned Qwen3-0.6B 26.9 → 42.9 on the 7 sets).
 
 ## 4. Results
 
@@ -173,7 +206,7 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Kev-27B joint | paper | 72.8 | 72.9 | 70.7 | 50.9 | 49.2 | 83.9 | 38.4 | 81.1 | 36.1 | 44.9 | 61.4 | 60.1 | | |
 | Kev-27B joint | **ours** | 72.8 (+0.0) | 72.9 (-0.0) | 70.7 (-0.0) | 50.8 (-0.1) | 49.4 (+0.2) | 84.1 (+0.2) | 38.3 (-0.0) | 81.1 (+0.0) | 35.8 (-0.3) | 45.1 (+0.2) | 61.5 | 60.1 | +0.0 | +0.0 |
 | Kev-27B isolated | paper | 73.6 | 70.5 | 70.1 | 50.5 | 46.7 | 83.2 | 37.9 | 80.6 | 32.1 | 45.2 | 60.5 | 59.0 | | |
-| Kev-27B isolated | **ours** | 73.1 (-0.5) | 70.4 (-0.1) | 70.4 (+0.3) | 50.6 (+0.1) | 46.7 (-0.0) | 83.6 (+0.4) | 37.8 (-0.1) | 80.5 (-0.1) | 32.0 (-0.1) | pending | – | – |  |  |
+| Kev-27B isolated | **ours** | 73.1 (-0.5) | 70.4 (-0.1) | 70.4 (+0.3) | 50.6 (+0.1) | 46.7 (-0.0) | 83.6 (+0.4) | 37.8 (-0.1) | 80.5 (-0.1) | 32.0 (-0.1) | 45.3 (+0.1) | 60.4 | 59.0 | -0.1 | -0.0 |
 | Jev joint | paper | 73.0 | 70.9 | 70.7 | 50.3 | 46.1 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | 59.1 | | |
 | Jev joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
 | Jev isolated | paper | 71.1 | 68.1 | 68.5 | 47.2 | 45.2 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | 57.1 | | |
@@ -253,13 +286,13 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Qwen3-Reranker-8B, web instr. | 57.2 | 78.8 | 45.4 | 79.4 | 85.8 | 23.4 | 88.5 | 36.5 | 39.8 | 59.4 |
 | Qwen3-Reranker-8B, task instr. | 63.9 | 81.0 | 49.3 | 82.9 | 90.2 | 26.6 | 89.6 | 37.2 | 44.7 | 62.8 |
 | Qwen3.5-0.8B, answer q. | 29.6 | 45.7 | 11.0 | 6.5 | 68.8 | 5.4 | 23.2 | 9.5 | 10.0 | 23.3 |
-| Kev-0.8B isolated, answer q. | – | – | 9.1 | 0.4 | 56.5 | 9.7 | – | – | – | – |
+| Kev-0.8B isolated, answer q. | 22.5 | – | 9.1 | 0.4 | 56.5 | 9.7 | – | – | – | – |
 | Prism-0.8B | 50.7 | 68.7 | 38.2 | 47.7 | 81.0 | 18.8 | 81.1 | 20.4 | 34.8 | 49.0 |
-| Qwen3.5-4B, answer q. | – | – | 33.7 | 16.7 | 68.6 | 17.2 | – | – | – | – |
-| Kev-4B isolated, answer q. | – | – | 32.1 | – | – | – | – | – | – | – |
-| Qwen3.5-9B, answer q. | 49.0 | 59.2 | 33.2 | 29.5 | 67.6 | 18.5 | 59.5 | 15.5 | – | – |
+| Qwen3.5-4B, answer q. | 48.2 | 58.2 | 33.7 | 16.7 | 68.6 | 17.2 | 53.3 | 15.3 | – | – |
+| Kev-4B isolated, answer q. | – | – | 32.1 | 15.9 | – | – | – | – | – | – |
+| Qwen3.5-9B, answer q. | 49.0 | 59.2 | 33.2 | 29.5 | 67.6 | 18.5 | 59.5 | 15.5 | 17.9 | 38.9 |
 | Kev-9B isolated, answer q. | – | – | 32.9 | – | – | – | – | – | – | – |
-| Qwen3.8-27B, answer q. | – | – | 40.9 | 44.2 | 74.4 | 20.7 | – | – | – | – |
+| Qwen3.8-27B, answer q. | 52.7 | 65.6 | 40.9 | 44.2 | 74.4 | 20.7 | – | – | – | – |
 
 BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2CR):
 
@@ -1060,3 +1093,4 @@ repro/update_results.sh   # merge finished shards, rebuild results/*.md
 | 2026-12-03 11:34 | Statistics upgraded to the paper's 10 collections: the paper's value lies inside our query-bootstrap 95% CI in every finished cell, and **all 160 paired t-test decisions the paper released (16 system pairs × 10 collections, Holm over 10) agree with ours** (max \|Δt\| 0.37). Launched the Qwen3.5 backbones (untuned, Kev isolated, Prism) and untuned Qwen3.8-27B on the 9 extension sets; a System One vs System Two (thinking) experiment for Qwen3-8B on DL19/20 is being built. |
 | 2026-12-03 11:51 | System One vs System Two (section 5.8): letting untuned Qwen3-8B think before the yes/no readout (vLLM, greedy, all 9,700 DL19/20 pairs) does not help ranking (DL19 67.3 → 64.9, DL20 63.7 → 63.0, n.s.), though yes/no accuracy (75.6 → 79.0 %) and ECE improve slightly; after thinking 98 % of P(yes) are < 0.01 or > 0.99, so the score loses ranking information. |
 | 2026-12-03 12:05 | **27B row**: untuned Qwen3.8-27B 56.5 (paper 56.4) and Kev-27B joint 60.1 (paper 60.1) reproduced — the paper's one decision fine-tune that beats its base; Kev-27B isolated finishing. Graded 0–3: Kev-8B Score question 53.8 vs 51.7 yes/no. Ladder ECE now over TREC DL 2019–2023 (where comparable it equals the paper's Table 4: Kev-8B isolated answer 0.154 / S1Rank 0.283, untuned Qwen3-8B 0.231 / 0.383); 'exact' is best calibrated for every 8B model (Kev-8B isolated 0.094). Draft slide content in `notes/slides_17_18.md`. |
+| 2026-12-03 12:08 | Kev-27B isolated 59.0 (paper 59.0): every released-model row of Table 1 is now reproduced except the 27B Clef (downloading; runs queued). Key findings rewritten with the final reproduction numbers. |

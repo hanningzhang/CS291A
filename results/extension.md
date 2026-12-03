@@ -18,13 +18,13 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Qwen3-Reranker-8B, web instr. | 57.2 | 78.8 | 45.4 | 79.4 | 85.8 | 23.4 | 88.5 | 36.5 | 39.8 | 59.4 |
 | Qwen3-Reranker-8B, task instr. | 63.9 | 81.0 | 49.3 | 82.9 | 90.2 | 26.6 | 89.6 | 37.2 | 44.7 | 62.8 |
 | Qwen3.5-0.8B, answer q. | 29.6 | 45.7 | 11.0 | 6.5 | 68.8 | 5.4 | 23.2 | 9.5 | 10.0 | 23.3 |
-| Kev-0.8B isolated, answer q. | – | – | 9.1 | 0.4 | 56.5 | 9.7 | – | – | – | – |
+| Kev-0.8B isolated, answer q. | 22.5 | – | 9.1 | 0.4 | 56.5 | 9.7 | – | – | – | – |
 | Prism-0.8B | 50.7 | 68.7 | 38.2 | 47.7 | 81.0 | 18.8 | 81.1 | 20.4 | 34.8 | 49.0 |
-| Qwen3.5-4B, answer q. | – | – | 33.7 | 16.7 | 68.6 | 17.2 | – | – | – | – |
-| Kev-4B isolated, answer q. | – | – | 32.1 | – | – | – | – | – | – | – |
-| Qwen3.5-9B, answer q. | 49.0 | 59.2 | 33.2 | 29.5 | 67.6 | 18.5 | 59.5 | 15.5 | – | – |
+| Qwen3.5-4B, answer q. | 48.2 | 58.2 | 33.7 | 16.7 | 68.6 | 17.2 | 53.3 | 15.3 | – | – |
+| Kev-4B isolated, answer q. | – | – | 32.1 | 15.9 | – | – | – | – | – | – |
+| Qwen3.5-9B, answer q. | 49.0 | 59.2 | 33.2 | 29.5 | 67.6 | 18.5 | 59.5 | 15.5 | 17.9 | 38.9 |
 | Kev-9B isolated, answer q. | – | – | 32.9 | – | – | – | – | – | – | – |
-| Qwen3.8-27B, answer q. | – | – | 40.9 | 44.2 | 74.4 | 20.7 | – | – | – | – |
+| Qwen3.8-27B, answer q. | 52.7 | 65.6 | 40.9 | 44.2 | 74.4 | 20.7 | – | – | – | – |
 
 BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2CR):
 

@@ -107,6 +107,8 @@ EXT_SYSTEMS = [
     ("kev-9b-isolated", "answer", "Kev-9B isolated, answer q."),
     ("prism-9b", "none", "Prism-9B"),
     ("qwen3.8-27b-prompted-answer", "none", "Qwen3.8-27B, answer q."),
+    ("kev-27b-isolated", "answer", "Kev-27B isolated, answer q."),
+    ("clef-flash-isolated", "answer", "Clef-Flash isolated, answer q."),
     ("jev-joint", "answer", "Jev joint, answer q."),
     ("jev-joint", "task", "Jev joint, task q."),
 ]

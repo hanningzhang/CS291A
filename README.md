@@ -426,6 +426,8 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Kev-9B isolated, answer q. | 30.5 | 40.3 | 32.9 | 18.4 | 73.3 | 18.5 | 40.1 | 13.5 | 25.5 | 32.5 |
 | Prism-9B | 55.5 | 71.1 | 42.8 | 38.0 | 81.2 | 20.8 | 74.7 | 21.6 | 38.1 | 49.3 |
 | Qwen3.8-27B, answer q. | 52.7 | 65.6 | 40.9 | 44.2 | 74.4 | 20.7 | 70.5 | 17.6 | 34.5 | 46.8 |
+| Kev-27B isolated, answer q. | 55.3 | – | 45.0 | – | – | 23.1 | – | 22.1 | – | – |
+| Clef-Flash isolated, answer q. | 50.7 | 48.8 | 36.7 | 17.4 | 69.0 | 20.2 | 48.5 | 14.9 | 35.2 | 37.9 |
 
 BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2CR):
 
@@ -1310,3 +1312,4 @@ repro/update_results.sh
 | 2026-12-03 15:49 | Paper Table 3 post-hoc columns reproduced: temperature / Platt scaling of 7 rerankers fitted on 1,000 MS MARCO dev queries (authors' `cdm posthoc`) gives the paper's ECE N/T/P and F1@.5 N/P (one cell 0.1 off). With this every table of the paper (1–4) is reproduced for all released open models; only Jev (no API key) and the authors' unreleased fine-tunes are missing. |
 | 2026-12-03 15:50 | Final consistency pass over the README (plan, settings for the Table 2/3 runs, statistics wording, exact deviation summary: ±0.07 for 46 of 49 rows, the rest Clef 27B). |
 | 2026-12-03 15:54 | Checkpoint: no jobs running; all experiments finished, results and README final (only Jev missing: no API key). |
+| 2026-12-03 16:27 | Checkpoint: Kev-27B isolated and Clef-Flash isolated on the 9 extension sets running (does the 27B decision fine-tune's advantage hold on new data?); finished sets merged. |

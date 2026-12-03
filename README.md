@@ -426,7 +426,7 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Kev-9B isolated, answer q. | 30.5 | 40.3 | 32.9 | 18.4 | 73.3 | 18.5 | 40.1 | 13.5 | 25.5 | 32.5 |
 | Prism-9B | 55.5 | 71.1 | 42.8 | 38.0 | 81.2 | 20.8 | 74.7 | 21.6 | 38.1 | 49.3 |
 | Qwen3.8-27B, answer q. | 52.7 | 65.6 | 40.9 | 44.2 | 74.4 | 20.7 | 70.5 | 17.6 | 34.5 | 46.8 |
-| Kev-27B isolated, answer q. | 55.3 | – | 45.0 | – | – | 23.1 | – | 22.1 | – | – |
+| Kev-27B isolated, answer q. | 55.3 | 68.1 | 45.0 | 43.6 | 65.2 | 23.1 | 81.5 | 22.1 | – | – |
 | Clef-Flash isolated, answer q. | 50.7 | 48.8 | 36.7 | 17.4 | 69.0 | 20.2 | 48.5 | 14.9 | 35.2 | 37.9 |
 
 BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2CR):
@@ -1313,3 +1313,4 @@ repro/update_results.sh
 | 2026-12-03 15:50 | Final consistency pass over the README (plan, settings for the Table 2/3 runs, statistics wording, exact deviation summary: ±0.07 for 46 of 49 rows, the rest Clef 27B). |
 | 2026-12-03 15:54 | Checkpoint: no jobs running; all experiments finished, results and README final (only Jev missing: no API key). |
 | 2026-12-03 16:27 | Checkpoint: Kev-27B isolated and Clef-Flash isolated on the 9 extension sets running (does the 27B decision fine-tune's advantage hold on new data?); finished sets merged. |
+| 2026-12-03 16:56 | Extension, 27B: Kev-27B isolated beats untuned Qwen3.8-27B on 6 of the 8 finished new sets (e.g. FEVER 81.5 vs 70.5, HotpotQA 68.1 vs 65.6) but not on ArguAna (43.6 vs 44.2) or Quora (65.2 vs 74.4); CQADupStack forums finishing. Clef-Flash isolated on the new sets: 37.9 avg (untuned Qwen3.5-9B 38.9, Prism-9B 49.3). |

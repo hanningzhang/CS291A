@@ -35,14 +35,30 @@
 | Qwen3-8B, S1Rank q. | 70.4 [62.8, 77.6] ✓ | 64.9 [58.4, 71.1] ✓ | 65.8 [60.3, 71.1] ✓ | 41.4 [36.6, 46.2] ✓ | 42.1 [37.0, 47.0] ✓ | 80.2 [75.5, 84.9] ✓ | 34.1 [30.8, 37.6] ✓ | 72.8 [68.6, 76.9] ✓ | 24.0 [18.4, 29.7] ✓ | 37.1 [34.5, 39.8] ✓ |
 | Kev-8B joint, S1Rank q. | 63.4 [56.4, 70.2] ✓ | 57.7 [50.5, 64.8] ✓ | 60.1 [54.5, 65.7] ✓ | 37.5 [32.6, 42.2] ✓ | 35.7 [30.9, 40.7] ✓ | 48.2 [40.5, 56.0] ✓ | 19.8 [16.8, 22.8] ✓ | 19.2 [15.9, 22.7] ✓ | 9.7 [6.9, 12.9] ✓ | 36.7 [34.2, 39.3] ✓ |
 | Kev-8B isolated, S1Rank q. | 71.2 [64.3, 77.8] ✓ | 62.1 [55.0, 69.0] ✓ | 61.4 [55.7, 67.0] ✓ | 38.6 [34.0, 43.3] ✓ | 37.6 [32.7, 42.6] ✓ | 80.8 [75.7, 85.6] ✓ | 35.2 [31.8, 38.7] ✓ | 73.9 [69.8, 78.0] ✓ | 26.5 [21.6, 31.5] ✓ | 40.0 [37.3, 42.9] ✓ |
+| Qwen3.5-0.8B, S1Rank q. | 47.7 [40.2, 55.2] ✓ | 42.1 [35.4, 48.8] ✓ | 53.4 [48.3, 58.4] ✓ | 30.3 [25.7, 35.1] ✓ | 27.9 [23.8, 32.0] ✓ | 65.4 [58.7, 72.2] ✓ | 20.4 [17.6, 23.3] ✓ | 41.2 [36.8, 45.9] ✓ | 21.9 [17.3, 26.5] ✓ | 25.9 [23.7, 28.1] ✓ |
+| Kev-0.8B joint, S1Rank q. | 35.7 [27.7, 43.5] ✓ | 32.2 [25.9, 38.8] ✓ | 38.5 [33.8, 43.3] ✓ | 19.9 [16.1, 24.0] ✓ | 18.2 [14.8, 21.5] ✓ | 45.4 [37.5, 53.5] ✓ | 18.5 [15.8, 21.4] ✓ | 20.2 [16.3, 24.1] ✓ | 9.4 [6.7, 12.3] ✓ | 14.7 [12.9, 16.5] ✓ |
+| Kev-0.8B isolated, S1Rank q. | 42.8 [34.6, 51.0] ✓ | 39.8 [32.4, 47.2] ✓ | 48.2 [42.2, 54.4] ✓ | 25.9 [21.3, 30.5] ✓ | 23.8 [20.0, 27.6] ✓ | 71.8 [65.0, 78.2] ✓ | 20.9 [18.1, 23.7] ✓ | 35.9 [31.6, 40.3] ✓ | 18.0 [14.1, 22.0] ✓ | 32.2 [29.8, 34.6] ✓ |
+| Qwen3.5-4B, S1Rank q. | 69.1 [61.4, 76.3] ✓ | 63.1 [56.2, 69.9] ✓ | 66.2 [60.7, 71.7] ✓ | 40.4 [35.5, 45.2] ✓ | 40.1 [35.1, 45.0] ✓ | 79.6 [74.1, 84.5] ✓ | 34.1 [30.8, 37.6] ✓ | 72.9 [68.8, 76.8] ✓ | 24.9 [19.0, 30.9] ✓ | 36.9 [34.3, 39.6] ✓ |
+| Kev-4B joint, S1Rank q. | 65.5 [58.4, 72.5] ✓ | 62.9 [55.6, 69.9] ✓ | 62.4 [57.0, 67.9] ✓ | 37.7 [33.0, 42.5] ✓ | 38.3 [33.2, 43.4] ✓ | 75.3 [68.8, 81.2] ✓ | 29.3 [26.1, 32.7] ✓ | 62.4 [57.6, 67.3] ✓ | 23.7 [18.2, 29.5] ✓ | 40.7 [38.1, 43.3] ✓ |
+| Kev-4B isolated, S1Rank q. | 62.6 [55.5, 69.7] ✓ | 63.4 [56.3, 70.3] ✓ | 62.0 [56.4, 67.4] ✓ | 39.9 [34.8, 45.0] ✓ | 35.4 [30.4, 40.4] ✓ | 82.6 [78.0, 87.1] ✓ | 34.1 [30.8, 37.5] ✓ | 70.7 [66.4, 74.9] ✓ | 23.0 [18.7, 27.4] ✓ | 39.7 [37.0, 42.4] ✓ |
+| Qwen3.5-9B, S1Rank q. | 69.6 [62.0, 76.9] ✓ | 65.1 [58.6, 71.3] ✓ | 67.7 [62.4, 72.8] ✓ | 42.9 [37.8, 48.1] ✓ | 37.9 [32.8, 43.1] ✓ | 81.2 [76.1, 85.9] ✓ | 33.6 [30.4, 37.1] ✓ | 75.0 [70.9, 78.9] ✓ | 27.5 [21.1, 34.1] ✓ | 35.9 [33.2, 38.6] ✓ |
+| Kev-9B joint, S1Rank q. | 63.1 [56.2, 69.7] ✓ | 65.3 [58.6, 71.7] ✓ | 63.6 [58.8, 68.7] ✓ | 38.9 [34.4, 43.5] ✓ | 39.1 [34.2, 44.0] ✓ | 78.2 [72.1, 83.9] ✓ | 31.6 [28.3, 35.0] ✓ | 60.8 [55.9, 65.6] ✓ | 22.6 [17.5, 28.1] ✓ | 38.5 [35.9, 41.2] ✓ |
+| Kev-9B isolated, S1Rank q. | 65.6 [58.3, 72.8] ✓ | 63.4 [56.6, 70.0] ✓ | 60.8 [55.0, 66.3] ✓ | 38.6 [34.0, 43.5] ✓ | 35.4 [30.4, 40.4] ✓ | 77.7 [72.3, 82.8] ✓ | 32.8 [29.7, 36.1] ✓ | 72.6 [68.4, 76.6] ✓ | 19.8 [16.1, 23.7] ✓ | 34.1 [31.5, 36.8] ✓ |
+| Clef-Flash joint, S1Rank q. | 68.8 [62.1, 75.2] ✓ | 67.2 [60.1, 73.9] ✓ | 64.4 [59.7, 69.2] ✓ | 44.2 [39.9, 48.5] ✓ | 40.6 [35.7, 45.2] ✓ | 82.2 [77.0, 87.2] ✓ | 35.1 [31.7, 38.6] ✓ | 65.3 [60.7, 69.7] ✓ | 21.5 [15.8, 27.7] ✓ | 38.8 [36.1, 41.6] ✓ |
+| Clef-Flash isolated, S1Rank q. | 68.7 [61.1, 75.8] ✓ | 70.0 [63.3, 76.3] ✓ | 66.0 [60.2, 71.7] ✓ | 45.3 [40.6, 50.0] ✓ | 44.1 [39.1, 49.1] ✓ | 82.0 [76.8, 86.7] ✓ | 37.3 [33.9, 40.9] ✓ | 68.6 [64.3, 72.8] ✓ | 22.3 [17.8, 27.0] ✓ | 42.6 [39.8, 45.6] ✓ |
+| Qwen3.8-27B, S1Rank q. | 71.2 [63.7, 78.2] ✓ | 69.1 [62.1, 75.8] ✓ | 68.8 [63.6, 73.8] ✓ | 46.4 [41.3, 51.5] ✓ | 44.2 [39.1, 49.2] ✓ | 82.4 [77.5, 87.0] ✓ | 37.7 [34.2, 41.4] ✓ | 78.4 [74.5, 82.0] ✓ | 30.0 [23.5, 36.5] ✓ | 45.0 [42.2, 47.9] ✓ |
+| Kev-27B joint, S1Rank q. | 73.9 [67.2, 80.2] ✓ | 73.2 [66.2, 79.7] ✓ | 70.0 [65.1, 74.9] ✓ | 51.2 [46.1, 56.3] ✓ | 49.2 [43.6, 54.9] ✓ | 85.8 [81.0, 90.4] ✓ | 38.8 [35.3, 42.4] ✓ | 81.2 [77.5, 84.7] ✓ | 40.3 [33.7, 46.8] ✓ | 47.1 [44.3, 49.9] ✓ |
+| Kev-27B isolated, S1Rank q. | 74.2 [67.7, 80.4] ✓ | 70.9 [63.9, 77.5] ✓ | 69.9 [65.0, 74.8] ✓ | 51.4 [46.4, 56.3] ✓ | 46.8 [41.5, 52.1] ✓ | 85.6 [81.1, 89.7] ✓ | 38.3 [34.8, 41.9] ✓ | 80.0 [76.2, 83.5] ✓ | 33.8 [27.9, 39.5] ✓ | 47.4 [44.6, 50.3] ✓ |
+| Clef (27B) joint, S1Rank q. | 71.7 [64.9, 78.3] ✓ | 69.8 [63.0, 76.1] ✓ | 68.4 [63.6, 73.2] ✓ | 49.0 [44.1, 53.9] ✓ | 45.9 [40.8, 50.9] ✓ | 82.6 [77.7, 87.1] ✓ | 36.2 [32.8, 39.8] ✓ | 62.4 [57.6, 67.2] ✓ | 30.8 [24.9, 36.8] ✓ | 43.1 [40.4, 45.9] ✓ |
+| Clef (27B) isolated, S1Rank q. | 69.6 [61.5, 77.0] ✓ | 69.0 [61.9, 75.7] ✓ | 66.1 [60.7, 71.3] ✓ | 44.1 [39.2, 49.0] ✓ | 42.6 [37.6, 47.5] ✓ | 83.2 [78.0, 87.9] ✓ | 37.8 [34.3, 41.4] ✓ | 71.8 [67.6, 75.9] ✓ | 33.6 [27.4, 39.8] ✓ | 44.1 [41.3, 46.9] ✓ |
 
-Paper value inside our 95% CI: 330 of 330 cells.
+Paper value inside our 95% CI: 490 of 490 cells.
 
 ## Reproduction: the paper's paired t-tests (Holm over 10 collections)
 
 Every test the paper released (results.csv, job = significance) whose two systems we reran, recomputed on our per-query nDCG@10 (the paper released 430 decisions in total, incl. S1Rank-question and Jev tests).
 
-**356 of 360 test decisions agree with the paper; largest |t(ours) − t(paper)| = 0.55.** S1Rank's question: 168 of 170; paper's question: 188 of 190. The paper released 430 decisions; the rest involve systems we could not run (Jev, the authors' own fine-tunes).
+**376 of 380 test decisions agree with the paper; largest |t(ours) − t(paper)| = 0.67.** S1Rank's question: 188 of 190; paper's question: 188 of 190. The paper released 430 decisions; the rest involve systems we could not run (Jev, the authors' own fine-tunes).
 
 | Pair | Comparison | significant (ours, of 10) | significant (paper, of 10) | max abs Δt |
 |---|---|---|---|---|
@@ -62,6 +78,7 @@ Every test the paper released (results.csv, job = significance) whose two system
 | kev-0.8b-joint vs kev-0.8b-isolated (S1Rank's q.) | joint-vs-isolated | 7 | 7 | 0.13 |
 | kev-27b-joint vs kev-27b-isolated (paper's q.) | joint-vs-isolated | 0 | 0 | 0.39 |
 | kev-27b-joint vs qwen3.8-27b-prompted-answer (paper's q.) | decision-vs-base | 6 | 8 | 0.32 |
+| kev-27b-joint vs kev-27b-isolated (S1Rank's q.) | joint-vs-isolated | 1 | 1 | 0.67 |
 | kev-27b-joint vs qwen3.8-27b-prompted (S1Rank's q.) | decision-vs-base | 9 | 8 | 0.55 |
 | kev-4b-isolated vs qwen3.5-4b-prompted-answer (paper's q.) | decision-vs-base | 3 | 3 | 0.10 |
 | kev-4b-isolated vs qwen3.5-4b-prompted (S1Rank's q.) | decision-vs-base | 2 | 2 | 0.07 |
@@ -72,6 +89,7 @@ Every test the paper released (results.csv, job = significance) whose two system
 | kev-8b-joint vs kev-8b-isolated (paper's q.) | joint-vs-isolated | 5 | 5 | 0.02 |
 | kev-8b-joint vs kev-8b-isolated (S1Rank's q.) | joint-vs-isolated | 6 | 6 | 0.01 |
 | kev-9b-joint vs kev-9b-isolated (paper's q.) | joint-vs-isolated | 1 | 1 | 0.04 |
+| kev-9b-joint vs kev-9b-isolated (S1Rank's q.) | joint-vs-isolated | 2 | 2 | 0.06 |
 | prism-0.8b vs kev-0.8b-isolated (paper's q.) | reranker-vs-decision | 10 | 10 | 0.13 |
 | prism-0.8b vs kev-0.8b-isolated (S1Rank's q.) | reranker-vs-decision | 10 | 10 | 0.12 |
 | prism-4b vs kev-4b-isolated (paper's q.) | reranker-vs-decision | 10 | 10 | 0.07 |
@@ -126,8 +144,8 @@ Disagreements:
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | **+34.6** | **+8.1** | – | 8/8 |
-| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | **-19.4** | **-2.0** | – | 6/8 |
+| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | **+34.6** | **+8.1** | **+12.6** | 9/9 |
+| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | **-19.4** | **-2.0** | **+7.6** | 7/9 |
 
 
 ## Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)

@@ -13,11 +13,12 @@ All numbers are nDCG@10 ×100 on the BM25 top-100 unless noted, taken from `resu
 - Every backbone of the paper's Table 1: Qwen3-0.6B/8B, Qwen3.5-0.8B/4B/9B and Qwen3.8-27B. Each is run as the
   untuned model, as a decision fine-tune (Kev joint and isolated, Clef-Flash / Clef), and, up to 9B, as a reranker
   fine-tune (Qwen3-Reranker, Prism). The 27B reranker is the authors' unreleased model.
-- The paper's question for all backbones, and the S1Rank question (Table 4 ablation) for the Qwen3-0.6B/8B systems.
+- Both questions of the paper ("answer" and S1Rank's, Table 4) for every backbone.
 
 **Result: the paper reproduces almost exactly.**
-- 330 of 330 per-collection cells have the paper's value inside our 95% bootstrap CI. Most are within 0.2 nDCG@10.
-- 356 of 360 released paired t-test decisions agree with ours (Holm over 10 collections; both questions). The 4
+- 490 of 490 per-collection cells (49 system/question rows × 10 collections) have the paper's value inside our 95%
+  bootstrap CI. Most are within 0.2 nDCG@10.
+- 376 of 380 released paired t-test decisions agree with ours (Holm over 10 collections; both questions). The 4
   others are borderline at the Holm threshold.
 - Calibration (ECE, Brier) matches to about 0.001 (Clef 27B up to 0.006). The fixed-cutoff and count statistics (RQ2)
   match on DL19/DL20.

@@ -92,7 +92,23 @@ ROWS = [("qwen3-0.6b-prompted-answer", "none", "Qwen3-0.6B"), ("kev-0.6b-joint",
         ("clef-joint", "answer", "Clef (27B) joint"), ("clef-isolated", "answer", "Clef (27B) isolated"),
         ("qwen3-0.6b-prompted", "none", "Qwen3-0.6B, S1Rank q."), ("kev-0.6b-joint", "s1rank", "Kev-0.6B joint, S1Rank q."),
         ("kev-0.6b-isolated", "s1rank", "Kev-0.6B isolated, S1Rank q."), ("qwen3-8b-prompted", "none", "Qwen3-8B, S1Rank q."),
-        ("kev-8b-joint", "s1rank", "Kev-8B joint, S1Rank q."), ("kev-8b-isolated", "s1rank", "Kev-8B isolated, S1Rank q.")]
+        ("kev-8b-joint", "s1rank", "Kev-8B joint, S1Rank q."), ("kev-8b-isolated", "s1rank", "Kev-8B isolated, S1Rank q."),
+        ("qwen3.5-0.8b-prompted", "none", "Qwen3.5-0.8B, S1Rank q."),
+        ("kev-0.8b-joint", "s1rank", "Kev-0.8B joint, S1Rank q."),
+        ("kev-0.8b-isolated", "s1rank", "Kev-0.8B isolated, S1Rank q."),
+        ("qwen3.5-4b-prompted", "none", "Qwen3.5-4B, S1Rank q."),
+        ("kev-4b-joint", "s1rank", "Kev-4B joint, S1Rank q."),
+        ("kev-4b-isolated", "s1rank", "Kev-4B isolated, S1Rank q."),
+        ("qwen3.5-9b-prompted", "none", "Qwen3.5-9B, S1Rank q."),
+        ("kev-9b-joint", "s1rank", "Kev-9B joint, S1Rank q."),
+        ("kev-9b-isolated", "s1rank", "Kev-9B isolated, S1Rank q."),
+        ("clef-flash-joint", "s1rank", "Clef-Flash joint, S1Rank q."),
+        ("clef-flash-isolated", "s1rank", "Clef-Flash isolated, S1Rank q."),
+        ("qwen3.8-27b-prompted", "none", "Qwen3.8-27B, S1Rank q."),
+        ("kev-27b-joint", "s1rank", "Kev-27B joint, S1Rank q."),
+        ("kev-27b-isolated", "s1rank", "Kev-27B isolated, S1Rank q."),
+        ("clef-joint", "s1rank", "Clef (27B) joint, S1Rank q."),
+        ("clef-isolated", "s1rank", "Clef (27B) isolated, S1Rank q.")]
 
 
 def reproduction(outputs, paper):

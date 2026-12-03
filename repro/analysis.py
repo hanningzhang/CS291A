@@ -89,6 +89,7 @@ ROWS = [("qwen3-0.6b-prompted-answer", "none", "Qwen3-0.6B"), ("kev-0.6b-joint",
         ("clef-flash-isolated", "answer", "Clef-Flash isolated"), ("prism-9b", "none", "Prism-9B"),
         ("qwen3.8-27b-prompted-answer", "none", "Qwen3.8-27B"), ("kev-27b-joint", "answer", "Kev-27B joint"),
         ("kev-27b-isolated", "answer", "Kev-27B isolated"),
+        ("clef-joint", "answer", "Clef (27B) joint"), ("clef-isolated", "answer", "Clef (27B) isolated"),
         ("qwen3-0.6b-prompted", "none", "Qwen3-0.6B, S1Rank q."), ("kev-0.6b-joint", "s1rank", "Kev-0.6B joint, S1Rank q."),
         ("kev-0.6b-isolated", "s1rank", "Kev-0.6B isolated, S1Rank q."), ("qwen3-8b-prompted", "none", "Qwen3-8B, S1Rank q."),
         ("kev-8b-joint", "s1rank", "Kev-8B joint, S1Rank q."), ("kev-8b-isolated", "s1rank", "Kev-8B isolated, S1Rank q.")]

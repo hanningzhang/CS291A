@@ -90,22 +90,22 @@ Disagreements:
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+28.2** | **+43.4** | **+29.1** | **+47.3** | **+24.4** | **+9.1** | **+42.7** | **+2.2** | – | 8/8 |
-| † Kev isolated − untuned | **-7.1** | **-20.4** | **-1.9** | **-6.0** | **-12.3** | **+4.3** | **+15.3** | **+8.7** | – | 8/8 |
+| ∗ reranker − Kev isolated | **+28.2** | **+43.4** | **+29.1** | **+47.3** | **+24.4** | **+9.1** | **+42.7** | **+2.2** | **+19.7** | 9/9 |
+| † Kev isolated − untuned | **-7.1** | **-20.4** | **-1.9** | **-6.0** | **-12.3** | **+4.3** | **+15.3** | **+8.7** | **+5.2** | 9/9 |
 
 **Qwen3.5-4B**
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | – | – | **+9.6** | **+19.9** | **+5.3** | **+1.7** | – | – | – | 4/4 |
-| † Kev isolated − untuned | – | – | -1.7 | -0.8 | **+9.4** | +0.9 | – | – | – | 1/4 |
+| ∗ reranker − Kev isolated | **+12.1** | **+21.1** | **+9.6** | **+19.9** | **+5.3** | **+1.7** | – | **+8.5** | – | 7/7 |
+| † Kev isolated − untuned | **-5.1** | **-11.3** | -1.7 | -0.8 | **+9.4** | +0.9 | – | **-2.6** | – | 4/7 |
 
 **Qwen3.5-9B**
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | – | – | **+9.9** | **+19.6** | – | – | – | – | – | 2/2 |
-| † Kev isolated − untuned | – | – | -0.3 | **-11.0** | – | – | – | – | – | 1/2 |
+| ∗ reranker − Kev isolated | – | – | **+9.9** | **+19.6** | **+7.9** | **+2.3** | – | – | – | 4/4 |
+| † Kev isolated − untuned | – | – | -0.3 | **-11.0** | **+5.7** | -0.1 | – | – | – | 2/4 |
 
 
 ## Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)

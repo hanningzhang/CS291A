@@ -49,6 +49,8 @@ SYSTEMS = [
     ("qwen3.8-27b-prompted-answer", "none", "Qwen3.8-27B (untuned)"),
     ("kev-27b-joint", "answer", "Kev-27B joint"),
     ("kev-27b-isolated", "answer", "Kev-27B isolated"),
+    ("clef-joint", "answer", "Clef (27B) joint"),
+    ("clef-isolated", "answer", "Clef (27B) isolated"),
     ("jev-joint", "answer", "Jev joint"),
     ("jev-isolated", "answer", "Jev isolated"),
 ]

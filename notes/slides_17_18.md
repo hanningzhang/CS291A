@@ -66,8 +66,8 @@ Figures: `fig2_triplets.png` and `fig3_task_questions.png`.
   and the 30B-A3B MoE (53.6) stay below the 0.6B reranker (56.1). The Base 8B model with a completion prompt reaches
   44.1. bf16 gives the same result as fp32.
 - **Calibration follows the grade the question names** (`results/ladder.md`, `results/rq2.md`).
-  - For Kev-8B isolated, ECE at grade ≥ 2 falls as the question gets stricter: related 0.33, S1Rank 0.25, answer 0.12,
-    exact 0.08.
+  - For Kev-8B isolated, ECE at grade ≥ 2 (TREC DL 2019–2023) falls as the question gets stricter: related 0.36,
+    S1Rank 0.28, answer 0.15, exact 0.09.
   - The S1Rank question's calibration "penalty" disappears when it is scored at grade ≥ 1.
   - nDCG@10 barely changes with the wording.
 - **Why joint mode collapses** (`results/joint_anatomy.md`).
@@ -84,7 +84,7 @@ Figures: `fig2_triplets.png` and `fig3_task_questions.png`.
 - **Cheap fixes** (`results/extra_analyses.md`).
   - Reranking only the BM25 top-10 helps weak judges: untuned Qwen3-0.6B goes from 26.9 to 42.9 on the 7 sets.
   - Fusing with BM25 helps Kev-8B (+3.7 on the BEIR sets) but not the rerankers.
-  - Cost: Kev-8B isolated takes about 29 GPU-s per query on H100, vs 0.6 for Qwen3-Reranker-0.6B, at a lower nDCG.
+  - Cost: Kev-8B isolated takes 12.6 GPU-s per query on H100 (54.3 nDCG), vs 0.64 GPU-s for Qwen3-Reranker-0.6B (58.7).
 
 **Take-away (as in the paper):** if you need a reranker, fine-tune a reranker. Decision models are useful for their
 calibrated probabilities, but only when the question names the relevance grade you care about.

@@ -74,6 +74,26 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 | Qwen3-Reranker | the web-search instruction (paper setting) and, as *task*, each dataset's MTEB instruction (E5-Mistral / Qwen3-Embedding wording) |
 | Kev | isolated mode only (joint collapses for small Kevs on long BEIR states, paper Sect. 5) |
 
+## Key findings (so far)
+
+**Reproduction (7 collections, all open-model systems in scope).**
+- Every one of the 84 cells (12 system/question rows × 7 collections) equals the paper's released value within 0.2
+  nDCG@10, and the paper's value lies inside our query-bootstrap 95% CI in 84 of 84 cells. Calibration (ECE, Brier on
+  judged DL19/DL20 pairs) matches to 3 decimals. BM25 matches exactly (Pyserini 2CR).
+- The paper's conclusions reproduce. Reranker fine-tuning beats decision fine-tuning on every collection (7-collection
+  mean: Qwen3-Reranker-0.6B 58.7 vs Kev-0.6B 27.3; Qwen3-Reranker-8B 61.5 vs Kev-8B 54.3). Decision tuning adds almost
+  nothing over the untuned model (Kev isolated vs untuned: +0.4 at 0.6B, +1.2 at 8B; significant only on DBPedia, as
+  in the paper). Joint mode hurts both Kevs badly (−12.2 at 0.6B, −17.5 at 8B vs isolated).
+- Significance markers match too. With Holm over our 7 collections, ∗ (reranker vs best Kev) is significant on 7/7 at
+  0.6B and on exactly the paper's 4 collections at 8B (NFC, SciFact, Touché, DBPedia), and † only on DBPedia for both
+  backbones. ‡ (joint vs isolated) is significant on all 7 for both; the paper has no ‡ on DL19/DL20 for Kev-8B (its
+  Holm correction is over 10 collections).
+- Not reproduced: Jev (no TypeSafe API key).
+
+**Extension (9 more BEIR/MTEB sets, sampled).** The ranking reranker FT ≫ untuned ≈ Kev holds on the new sets
+(Qwen3-Reranker beats Kev-0.6B isolated on 9/9, Holm-significant). Task-specific wording helps the 8B models
+(untuned Qwen3-8B +4.3 avg; Qwen3-Reranker with MTEB instructions +2.6 at 0.6B, +3.4 at 8B) but not untuned Qwen3-0.6B. Final numbers below.
+
 ## 4. Results
 
 <!-- RESULTS:START -->

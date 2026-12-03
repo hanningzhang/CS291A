@@ -18,9 +18,10 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-REPRO = ["dl19", "dl20", "trec-covid", "nfcorpus", "scifact", "touche", "dbpedia"]
-LABEL = {"dl19": "DL19", "dl20": "DL20", "trec-covid": "COVID", "nfcorpus": "NFC", "scifact": "SciF",
-         "touche": "Touché", "dbpedia": "DBP"}
+REPRO = ["dl19", "dl20", "dl21", "dl22", "dl23", "trec-covid", "nfcorpus", "scifact", "touche", "dbpedia"]
+LABEL = {"dl19": "DL19", "dl20": "DL20", "dl21": "DL21", "dl22": "DL22", "dl23": "DL23", "trec-covid": "COVID",
+         "nfcorpus": "NFC", "scifact": "SciF", "touche": "Touché", "dbpedia": "DBP"}
+SYSTEM_ONE = ("kev-", "clef", "jev-", "laya")
 EXT = ["nq", "hotpotqa", "fiqa", "arguana", "quora", "scidocs", "fever", "climate-fever"] + [
     f"cqadupstack-{f}" for f in ("android", "english", "gaming", "gis", "mathematica", "physics", "programmers",
                                  "stats", "tex", "unix", "webmasters", "wordpress")]
@@ -30,7 +31,8 @@ SAMPLE = {d: (100 if d.startswith("cqadupstack") else 500) for d in EXT}
 
 
 def perquery(outputs, dataset, system, phrasing, subset=""):
-    p = os.path.join(outputs, dataset, "bm25-d100", system, phrasing, *([subset] if subset else []), "perquery.csv")
+    fs = "official-d100" if dataset in ("dl21", "dl22", "dl23") else "bm25-d100"
+    p = os.path.join(outputs, dataset, fs, system, phrasing, *([subset] if subset else []), "perquery.csv")
     if not os.path.exists(p):
         return None
     df = pd.read_csv(p, dtype={"qid": str}).set_index("qid")
@@ -68,29 +70,46 @@ def boot_ci(x, n=10000, seed=42):
     return 100 * np.percentile(means, 2.5), 100 * np.percentile(means, 97.5)
 
 
+def _paper_row(paper, system, phrasing, d):
+    r = paper[(paper.job == "rerank") & (paper.system == system) & (paper.dataset == d) & (paper.phrasing == phrasing)
+              & (paper.first_stage.isin(["bm25-d100", "official-d100"])) & (paper.variant == "") & (paper.subset == "")]
+    return 100 * float(r.iloc[0]["nDCG@10"]) if len(r) else float("nan")
+
+
+ROWS = [("qwen3-0.6b-prompted-answer", "none", "Qwen3-0.6B"), ("kev-0.6b-joint", "answer", "Kev-0.6B joint"),
+        ("kev-0.6b-isolated", "answer", "Kev-0.6B isolated"), ("qwen3-reranker-0.6b", "none", "Qwen3-Reranker-0.6B"),
+        ("qwen3-8b-prompted-answer", "none", "Qwen3-8B"), ("kev-8b-joint", "answer", "Kev-8B joint"),
+        ("kev-8b-isolated", "answer", "Kev-8B isolated"), ("qwen3-reranker-8b", "none", "Qwen3-Reranker-8B"),
+        ("qwen3.5-0.8b-prompted-answer", "none", "Qwen3.5-0.8B"), ("kev-0.8b-joint", "answer", "Kev-0.8B joint"),
+        ("kev-0.8b-isolated", "answer", "Kev-0.8B isolated"), ("prism-0.8b", "none", "Prism-0.8B"),
+        ("qwen3.5-4b-prompted-answer", "none", "Qwen3.5-4B"), ("kev-4b-joint", "answer", "Kev-4B joint"),
+        ("kev-4b-isolated", "answer", "Kev-4B isolated"), ("prism-4b", "none", "Prism-4B"),
+        ("qwen3.5-9b-prompted-answer", "none", "Qwen3.5-9B"), ("kev-9b-joint", "answer", "Kev-9B joint"),
+        ("kev-9b-isolated", "answer", "Kev-9B isolated"), ("clef-flash-joint", "answer", "Clef-Flash joint"),
+        ("clef-flash-isolated", "answer", "Clef-Flash isolated"), ("prism-9b", "none", "Prism-9B"),
+        ("qwen3.8-27b-prompted-answer", "none", "Qwen3.8-27B"), ("kev-27b-joint", "answer", "Kev-27B joint"),
+        ("kev-27b-isolated", "answer", "Kev-27B isolated"),
+        ("qwen3-0.6b-prompted", "none", "Qwen3-0.6B, S1Rank q."), ("kev-0.6b-joint", "s1rank", "Kev-0.6B joint, S1Rank q."),
+        ("kev-0.6b-isolated", "s1rank", "Kev-0.6B isolated, S1Rank q."), ("qwen3-8b-prompted", "none", "Qwen3-8B, S1Rank q."),
+        ("kev-8b-joint", "s1rank", "Kev-8B joint, S1Rank q."), ("kev-8b-isolated", "s1rank", "Kev-8B isolated, S1Rank q.")]
+
+
 def reproduction(outputs, paper):
     lines = ["## Reproduction: bootstrap 95% CI of our nDCG@10 (×100); ✓ = paper value inside the CI", ""]
-    systems = [("qwen3-0.6b-prompted-answer", "none", "Qwen3-0.6B"), ("kev-0.6b-joint", "answer", "Kev-0.6B joint"),
-               ("kev-0.6b-isolated", "answer", "Kev-0.6B isolated"), ("qwen3-reranker-0.6b", "none", "Qwen3-Reranker-0.6B"),
-               ("qwen3-8b-prompted-answer", "none", "Qwen3-8B"), ("kev-8b-joint", "answer", "Kev-8B joint"),
-               ("kev-8b-isolated", "answer", "Kev-8B isolated"), ("qwen3-reranker-8b", "none", "Qwen3-Reranker-8B"),
-               ("qwen3-0.6b-prompted", "none", "Qwen3-0.6B, S1Rank q."), ("qwen3-8b-prompted", "none", "Qwen3-8B, S1Rank q."),
-               ("kev-0.6b-isolated", "s1rank", "Kev-0.6B isolated, S1Rank q."),
-               ("kev-8b-isolated", "s1rank", "Kev-8B isolated, S1Rank q.")]
     lines += ["| System | " + " | ".join(LABEL[d] for d in REPRO) + " |", "|---" * (len(REPRO) + 1) + "|"]
     inside = total = 0
-    for system, phrasing, label in systems:
+    for system, phrasing, label in ROWS:
+        paper_phr = phrasing if system.startswith(SYSTEM_ONE) else ("s1rank" if system.endswith("-prompted") else "none")
         cells = []
         for d in REPRO:
             x = perquery(outputs, d, system, phrasing)
-            row = paper[(paper.job == "rerank") & (paper.system == system) & (paper.dataset == d)
-                        & (paper.phrasing == phrasing) & (paper.first_stage == "bm25-d100") & (paper.variant == "")
-                        & (paper.subset == "")]
             if x is None:
                 cells.append("–")
                 continue
             lo, hi = boot_ci(x)
-            pv = 100 * float(row.iloc[0]["nDCG@10"]) if len(row) else float("nan")
+            pv = _paper_row(paper, system, phrasing, d)
+            if pv != pv:
+                pv = _paper_row(paper, system, paper_phr, d)
             ok = lo <= pv <= hi if pv == pv else None
             total += ok is not None
             inside += bool(ok)
@@ -98,34 +117,53 @@ def reproduction(outputs, paper):
         if any(c != "–" for c in cells):
             lines.append(f"| {label} | " + " | ".join(cells) + " |")
     lines += ["", f"Paper value inside our 95% CI: {inside} of {total} cells.", ""]
+    return lines + significance_check(outputs, paper)
 
-    lines += ["## Reproduction: paired t-tests per backbone (Holm over 7 collections, α = 0.05)", "",
-              "Δ = mean per-query nDCG@10 difference ×100; **bold** = significant after Holm.", ""]
-    for b in ("0.6b", "8b"):
-        un = {d: perquery(outputs, d, f"qwen3-{b}-prompted-answer", "none") for d in REPRO}
-        rr = {d: perquery(outputs, d, f"qwen3-reranker-{b}", "none") for d in REPRO}
-        kj = {d: perquery(outputs, d, f"kev-{b}-joint", "answer") for d in REPRO}
-        ki = {d: perquery(outputs, d, f"kev-{b}-isolated", "answer") for d in REPRO}
-        have = lambda s: all(v is not None for v in s.values())  # noqa: E731
-        if not (have(kj) or have(ki)):
-            lines.append(f"Qwen3-{b.upper()}: Kev runs incomplete, tests pending.\n")
+
+def significance_check(outputs, paper):
+    """Recompute every paired t-test the paper released (paper's question, Holm over 10 collections) on our runs."""
+    sig = paper[(paper.job == "significance") & (paper.variant.str.endswith("@answer"))]
+    groups = {}
+    for _, r in sig.iterrows():
+        other = r["sig_other"]
+        key = (r["system"], r["phrasing"], other, r["sig_comparison"])
+        groups.setdefault(key, []).append(r)
+    rows, agree, n, max_dt, disagree = [], 0, 0, 0.0, []
+    for (system, phr, other, comp), rs in sorted(groups.items()):
+        a_phr = phr if system.startswith(SYSTEM_ONE) else "none"
+        o_phr = "answer" if other.startswith(SYSTEM_ONE) else "none"
+        res, paper_rej, paper_t = {}, {}, {}
+        for r in rs:
+            d = r["dataset"]
+            a, b = perquery(outputs, d, system, a_phr), perquery(outputs, d, other, o_phr)
+            if a is None or b is None:
+                continue
+            j = a.index.intersection(b.index)
+            t, p = stats.ttest_rel(a[j], b[j]) if len(j) > 1 and not np.allclose(a[j], b[j]) else (0.0, 1.0)
+            res[d] = (float(t), float(p))
+            paper_rej[d] = r["sig_holm"] in ("1", "True", "true")
+            paper_t[d] = float(r["sig_t"])
+        if len(res) < len(rs):  # only complete groups (Holm needs all 10 collections)
             continue
-        best_name, best = ("joint", kj) if have(kj) and (not have(ki) or np.mean([kj[d].mean() for d in REPRO])
-                                                         > np.mean([ki[d].mean() for d in REPRO])) else ("isolated", ki)
-        tests = {}
-        if have(rr):
-            tests["∗ reranker − Kev " + best_name] = {d: paired(rr[d], best[d]) for d in REPRO}
-        if have(un):
-            tests[f"† Kev {best_name} − untuned"] = {d: paired(best[d], un[d]) for d in REPRO}
-        if have(kj) and have(ki):
-            tests["‡ Kev joint − isolated"] = {d: paired(kj[d], ki[d]) for d in REPRO}
-        lines += [f"**Qwen3-{b.upper()}** (best decision mode: {best_name})", "",
-                  "| Test | " + " | ".join(LABEL[d] for d in REPRO) + " | significant |", "|---" * (len(REPRO) + 2) + "|"]
-        for name, res in tests.items():
-            rej = holm({d: p for d, (_, p) in res.items()})
-            cells = [(f"**{dm:+.1f}**" if rej.get(d) else f"{dm:+.1f}") if dm == dm else "–" for d, (dm, _) in res.items()]
-            lines.append(f"| {name} | " + " | ".join(cells) + f" | {sum(rej.values())}/7 |")
-        lines.append("")
+        rej = holm({d: p for d, (_, p) in res.items()})
+        for d in res:
+            n += 1
+            same = bool(rej.get(d)) == paper_rej[d]
+            agree += same
+            dt = abs(res[d][0] - paper_t[d])
+            max_dt = max(max_dt, dt)
+            if not same:
+                disagree.append(f"{system} vs {other} ({comp}) on {LABEL.get(d, d)}: ours t = {res[d][0]:.2f}, "
+                                f"paper t = {paper_t[d]:.2f}")
+        rows.append(f"| {system} vs {other} | {comp} | {sum(rej.values())} | {sum(paper_rej.values())} | "
+                    f"{max(abs(res[d][0] - paper_t[d]) for d in res):.2f} |")
+    lines = ["## Reproduction: the paper's paired t-tests (paper's question, Holm over 10 collections)", "",
+             "Every test the paper released (results.csv, job = significance) recomputed on our per-query nDCG@10.", "",
+             f"**{agree} of {n} test decisions agree with the paper; largest |t(ours) − t(paper)| = {max_dt:.2f}.**", "",
+             "| Pair | Comparison | significant (ours, of 10) | significant (paper, of 10) | max abs Δt |",
+             "|---|---|---|---|---|", *rows, ""]
+    if disagree:
+        lines += ["Disagreements:", "", *[f"- {x}" for x in disagree], ""]
     return lines
 
 
@@ -181,10 +219,15 @@ def extension_claims(outputs):
             return None
         return pd.concat([p.rename(lambda q, d=d: f"{d}:{q}") for p, d in zip(parts, ds)])
 
-    for b in ("0.6b", "8b"):
+    backbones = [("0.6b", "Qwen3-0.6B", "qwen3-reranker-0.6b", "qwen3-0.6b-prompted-answer"),
+                 ("8b", "Qwen3-8B", "qwen3-reranker-8b", "qwen3-8b-prompted-answer"),
+                 ("0.8b", "Qwen3.5-0.8B", "prism-0.8b", "qwen3.5-0.8b-prompted-answer"),
+                 ("4b", "Qwen3.5-4B", "prism-4b", "qwen3.5-4b-prompted-answer"),
+                 ("9b", "Qwen3.5-9B", "prism-9b", "qwen3.5-9b-prompted-answer")]
+    for b, bname, rr, un in backbones:
         tests = {
-            "∗ reranker − Kev isolated": (("qwen3-reranker-" + b, "none"), (f"kev-{b}-isolated", "answer")),
-            "† Kev isolated − untuned": ((f"kev-{b}-isolated", "answer"), (f"qwen3-{b}-prompted-answer", "none")),
+            "∗ reranker − Kev isolated": ((rr, "none"), (f"kev-{b}-isolated", "answer")),
+            "† Kev isolated − untuned": ((f"kev-{b}-isolated", "answer"), (un, "none")),
             "‡ Kev joint − isolated": ((f"kev-{b}-joint", "answer"), (f"kev-{b}-isolated", "answer")),
         }
         rows = []
@@ -199,7 +242,7 @@ def extension_claims(outputs):
             cells = [(f"**{dm:+.1f}**" if rej.get(c) else f"{dm:+.1f}") if dm == dm else "–" for c, (dm, _) in res.items()]
             rows.append(f"| {name} | " + " | ".join(cells) + f" | {sum(rej.values())}/{sum(1 for v in res.values() if v[0] == v[0])} |")
         if rows:
-            lines += [f"**Qwen3-{b.upper()}**", "", "| Test | " + " | ".join(cols) + " | significant |",
+            lines += [f"**{bname}**", "", "| Test | " + " | ".join(cols) + " | significant |",
                       "|---" * (len(cols) + 2) + "|", *rows, ""]
     return lines
 

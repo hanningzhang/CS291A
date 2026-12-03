@@ -42,7 +42,8 @@ extra = ("## 5. Further experiments (beyond the paper)\n\n"
          + sect("5.4 Graded 0-3 relevance instead of yes/no", "graded")
          + sect("5.5 Why does joint mode collapse? (window sweep, order, position, lag)", "joint_anatomy")
          + sect("5.6 The paper's RQ2 statistics (fixed cutoff, count) and calibration by grade", "rq2")
-         + sect("5.7 Rerank depth, BM25 fusion, agreement, cost", "extra_analyses"))
+         + sect("5.7 Rerank depth, BM25 fusion, agreement, cost", "extra_analyses")
+         + sect("5.8 System One vs System Two: does thinking before yes/no help? (Qwen3-8B, DL19/20)", "system_two"))
 ana = open(f"{C}/results/analysis.md").read().strip().replace("## ", "#### ")
 figs = ("![ours vs paper](results/figures/fig1_ours_vs_paper.png)\n\n"
         "![triplets](results/figures/fig2_triplets.png)\n\n"

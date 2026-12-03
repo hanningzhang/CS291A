@@ -100,15 +100,15 @@ Disagreements:
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+12.1** | **+21.1** | **+9.6** | **+19.9** | **+5.3** | **+1.7** | **+24.7** | **+8.5** | – | 8/8 |
-| † Kev isolated − untuned | **-5.1** | **-11.3** | -1.7 | -0.8 | **+9.4** | +0.9 | **-6.4** | **-2.6** | – | 5/8 |
+| ∗ reranker − Kev isolated | **+12.1** | **+21.1** | **+9.6** | **+19.9** | **+5.3** | **+1.7** | **+24.7** | **+8.5** | **+11.0** | 9/9 |
+| † Kev isolated − untuned | **-5.1** | **-11.3** | -1.7 | -0.8 | **+9.4** | +0.9 | **-6.4** | **-2.6** | **+7.6** | 6/9 |
 
 **Qwen3.5-9B**
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | – | **+8.1** | – | 7/7 |
-| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | – | **-2.0** | – | 5/7 |
+| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | **+34.6** | **+8.1** | – | 8/8 |
+| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | **-19.4** | **-2.0** | – | 6/8 |
 
 
 ## Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)

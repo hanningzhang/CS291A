@@ -7,7 +7,8 @@ This README is the running record of the experiments on slides 17–18 and is up
 
 A **System One decision model** answers a question about an input with a probability over a fixed set of answers
 (yes/no, a grade, a choice) in one forward pass, with no generated text. Jev (TypeSafe AI, released 15 Sep 2026) is the
-first commercial one; Kev (`jaredpalmer/kev-*`) is an open, Jev-like family of LoRA fine-tunes of Qwen base models.
+first commercial one; Kev (`jaredpalmer/kev-*`, Apache-2.0) is an open, Jev-like family of LoRA fine-tunes of Qwen
+base models.
 
 **Paper we reproduce:** Dinzinger, Ghosh Dastidar & Granitzer, *System One Models Are Not Better Rerankers*,
 arXiv:2610.32318 (v1, 23 Oct 2026; code: https://github.com/KanishkaGD/decision-rerank, MIT).
@@ -23,48 +24,115 @@ up to 9B decision tuning adds nothing over asking the untuned model. Closed Jev 
    (TREC-COVID, NFCorpus, SciFact, Touché-2020, DBPedia), for BM25, Qwen3-0.6B / Qwen3-8B (untuned), Kev-0.6B / Kev-8B
    (joint + isolated), Qwen3-Reranker-0.6B / 8B, and Jev 1.13.0 (joint + isolated). We skip the 27B models, the
    authors' own fine-tunes, and DL21–23 (they need the 39 GB MS MARCO v2 index).
-2. **Compare** with the paper's released numbers (`results/results.csv`: one row per system × collection, full
-   precision). Note: the paper's footnote promises per-passage outputs, but the public repo only has the aggregates.
-   So we compare at collection level, not per query.
-3. **Extend** the same pipeline to the remaining MTEB-R / BEIR sets (NQ, HotpotQA, FiQA-2018, ArguAna, Quora, SCIDOCS,
-   FEVER, Climate-FEVER, CQADupStack). ArguAna, Quora and FEVER need task-specific questions.
+2. **Compare** with the paper's released numbers (`results/results.csv` of the authors' repo: one row per system ×
+   collection, full precision). The paper's footnote promises per-passage outputs, but the public repo only has these
+   aggregates, so we compare per collection, not per query.
+3. **Extend** the pipeline to the other MTEB-R / BEIR sets: NQ, HotpotQA, FiQA-2018, ArguAna, Quora, SCIDOCS, FEVER,
+   Climate-FEVER, CQADupStack (12 forums). Each model is asked both the paper's generic question and a task-specific
+   one (ArguAna: counter-argument; Quora, CQADupStack: duplicate question; FEVER, Climate-FEVER: evidence; SCIDOCS:
+   citation).
 
-## 3. Settings (matching the paper's code)
+## 3. Settings
+
+### Reproduction (identical to the authors' code, run unchanged)
 
 | Item | Setting |
 |---|---|
-| First stage | Pyserini BM25, k1 = 0.9, b = 0.4, top-100; `msmarco-v1-passage` (DL19/20) and `beir-v1.0.0-<id>.flat` indexes; only queries with qrels |
+| Code | authors' `cdm` package at commit `c1d5442` + our patch `repro/decision-rerank.patch` (adds sharding, datasets, questions; does not change any paper setting) |
+| First stage | Pyserini 2.4.0 BM25, k1 = 0.9, b = 0.4, top-100; `msmarco-v1-passage` (DL19/20) and `beir-v1.0.0-<id>.flat` indexes; only judged queries |
 | Passage text | MS MARCO: `contents`; BEIR: `title\ntext` |
-| Question (untuned + decision models) | "Does document {doc} answer the query?" (paper); S1Rank's "Is document {doc} relevant to the query? …" only as an ablation |
-| Untuned Qwen3 | chat template, thinking off; P(yes) from the first answer token's yes/no logits; max 1024 tokens, fp32 |
-| Qwen3-Reranker | model-card prompt, instruction "Given a web search query, retrieve relevant passages that answer the query" for every collection; sigmoid(logit yes − logit no); max 1024 tokens, fp32 |
-| Kev / Jev | S1Rank state format `{"query", "documents": {D1..Dn}}`, one `noul` (yes/no) question per document; joint = all 100 in one request, isolated = one per request; ties broken by BM25 rank |
-| Metric | nDCG@10 (`ir_measures`), graded qrels |
-| Jev cost | $0.042 per 1M input tokens (output free); paper reports $1.11 per 1k queries (joint) |
-| Hardware | 8×GPU Slurm nodes, vLLM 0.19.1 container |
+| Question (untuned + decision models) | "Does document {doc} answer the query?" (paper); S1Rank's "Is document {doc} relevant to the query? Relevant means it answers the query or contains information that directly addresses it." as the ablation |
+| Untuned Qwen3-0.6B / 8B | `Qwen/Qwen3-0.6B@c1899de`, `Qwen/Qwen3-8B@b968826`; chat template, thinking off; P(yes) = softmax of the first answer token's yes/no logits; max 1024 tokens; fp32 + TF32 |
+| Qwen3-Reranker-0.6B / 8B | `@e61197e`, `@77d193c`; model-card prompt with "Given a web search query, retrieve relevant passages that answer the query" for every collection; sigmoid(logit yes − logit no); max 1024 tokens; fp32 + TF32 |
+| Kev-0.6B / 8B | `jaredpalmer/kev-0.6b@dece6db`, `kev-8b@c80773d` (LoRA on Qwen3-0.6B/8B-Base), `kev` package @5e42a7a, fp32; S1Rank state `{"query", "documents": {D1..Dn}}`, one yes/no (Noul) question per document; joint = all 100 in one state (split in halves if too long), isolated = one per request; ties broken by BM25 rank |
+| Jev | `jev-1.13.0` via TypeSafe API, same request format; $0.042 per 1M input tokens (output free) |
+| Metric | nDCG@10 with `ir_measures` 0.4.3 (graded qrels), queries with no BM25 hit count as 0 |
 
-## 4. Results (nDCG@10 × 100)
+### Our environment (differences from the authors')
 
-The "paper" rows are taken from the paper's released `results/results.csv`; "ours" rows are filled in as runs finish.
+| Item | Ours | Authors |
+|---|---|---|
+| GPU | NVIDIA H100 80GB (8 per node, each dataset split into 8 query shards, merged before evaluation) | L40/L40S, A100, H200 |
+| torch | 2.14.1+cu126 (driver 535 has no CUDA 13) | 2.14.1 (CUDA 13) |
+| Python packages | transformers 5.19.0, Pyserini 2.4.0, ir_measures 0.4.3, peft 0.21.2 (their frozen versions) | same |
+| Java | Temurin 21.0.8 runtime (`jdk4py`); without `jdk.incubator.vector`, so Pyserini's option for it is skipped (BM25 scores are unaffected, see BM25 row below) | OpenJDK 21 |
+| Kev loading | local snapshot directory (compute nodes are offline) | Hub id |
 
-| System | Source | DL19 | DL20 | COVID | NFC | SciF | Touché | DBP | Avg7 |
-|---|---|---|---|---|---|---|---|---|---|
-| BM25 | paper | 50.6 | 48.0 | 59.5 | 32.2 | 67.9 | 44.2 | 31.8 | 47.7 |
-| BM25 | ours | pending | pending | pending | pending | pending | pending | pending | |
-| Qwen3-0.6B (untuned) | paper | 43.3 | 32.7 | 50.9 | 15.1 | 14.2 | 16.8 | 15.3 | 26.9 |
-| Kev-0.6B joint | paper | 23.3 | 15.1 | 36.8 | 12.4 | 4.5 | 5.2 | 8.4 | 15.1 |
-| Kev-0.6B isolated | paper | 35.3 | 30.5 | 55.9 | 16.5 | 15.5 | 14.1 | 22.9 | 27.3 |
-| Qwen3-Reranker-0.6B | paper | 69.5 | 64.0 | 86.2 | 36.4 | 76.6 | 35.7 | 42.7 | 58.7 |
-| Qwen3-8B (untuned) | paper | 67.3 | 63.7 | 77.6 | 32.7 | 73.3 | 25.5 | 31.6 | 53.1 |
-| Kev-8B joint | paper | 62.7 | 55.2 | 53.1 | 20.4 | 17.9 | 12.3 | 36.2 | 36.8 |
-| Kev-8B isolated | paper | 69.0 | 63.1 | 80.6 | 33.8 | 69.8 | 25.2 | 39.0 | 54.3 |
-| Qwen3-Reranker-8B | paper | 73.2 | 66.8 | 84.0 | 37.3 | 79.9 | 43.1 | 46.2 | 61.5 |
-| Jev joint | paper | 73.0 | 70.9 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 |
-| Jev isolated | paper | 71.1 | 68.1 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 |
+### Extension
 
-Ours rows for every model: pending (environment and first stage being set up).
+| Item | Setting |
+|---|---|
+| Datasets | BEIR test splits of NQ, HotpotQA, FiQA-2018, ArguAna, Quora, SCIDOCS, FEVER, Climate-FEVER and the 12 CQADupStack forums (MTEB-R minus MS MARCO, which TREC DL already covers) |
+| First stage | same BM25 (flat); ArguAna and Quora drop the query's own document (2CR `--remove-query`) |
+| Queries | seeded random sample (seed 42) of 500 queries per dataset (FiQA has 648, SCIDOCS 1,000, others more), 100 per CQADupStack forum; BM25 is reported on the same sample |
+| Questions | *answer*: the paper's question for every dataset. *task*: ArguAna "Is document {doc} a counterargument to the argument in the query?"; Quora, CQADupStack "Does document {doc} ask the same question as the query?"; FEVER, Climate-FEVER "Does document {doc} contain evidence that supports or refutes the claim in the query?"; SCIDOCS "Would a paper titled as the query cite document {doc}?". Written once before any run, not tuned. |
+| Qwen3-Reranker | the web-search instruction (paper setting) and, as *task*, each dataset's MTEB instruction (E5-Mistral / Qwen3-Embedding wording) |
+| Kev | isolated mode only (joint collapses for small Kevs on long BEIR states, paper Sect. 5) |
 
-## 5. Status log
+## 4. Results
+
+<!-- RESULTS:START -->
+### 4.1 Reproduction (7 collections)
+
+nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *ours*: our rerun (in brackets: ours − paper).
+
+| System | Source | DL19 | DL20 | COVID | NFC | SciF | Touché | DBP | Avg7 | Δ Avg7 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| BM25 | paper | 50.6 | 48.0 | 59.5 | 32.2 | 67.9 | 44.2 | 31.8 | 47.7 | |
+| BM25 | **ours** | 50.6 (+0.0) | 48.0 (+0.0) | 59.5 (+0.0) | 32.2 (+0.0) | 67.9 (+0.0) | 44.2 (+0.0) | 31.8 (+0.0) | 47.7 | +0.0 |
+| Qwen3-0.6B (untuned) | paper | 43.3 | 32.7 | 50.9 | 15.1 | 14.2 | 16.8 | 15.3 | 26.9 | |
+| Qwen3-0.6B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-0.6B joint | paper | 23.3 | 15.1 | 36.8 | 12.4 | 4.5 | 5.2 | 8.4 | 15.1 | |
+| Kev-0.6B joint | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-0.6B isolated | paper | 35.3 | 30.5 | 55.9 | 16.5 | 15.5 | 14.1 | 22.9 | 27.3 | |
+| Kev-0.6B isolated | **ours** | 35.3 (-0.0) | 30.5 (-0.0) | 56.1 (+0.1) | 16.5 (-0.0) | pending | pending | pending | – |  |
+| Qwen3-Reranker-0.6B | paper | 69.5 | 64.0 | 86.2 | 36.4 | 76.6 | 35.7 | 42.7 | 58.7 | |
+| Qwen3-Reranker-0.6B | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Qwen3-8B (untuned) | paper | 67.3 | 63.7 | 77.6 | 32.7 | 73.3 | 25.5 | 31.6 | 53.1 | |
+| Qwen3-8B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-8B joint | paper | 62.7 | 55.2 | 53.1 | 20.4 | 17.9 | 12.3 | 36.2 | 36.8 | |
+| Kev-8B joint | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-8B isolated | paper | 69.0 | 63.1 | 80.6 | 33.8 | 69.8 | 25.2 | 39.0 | 54.3 | |
+| Kev-8B isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Qwen3-Reranker-8B | paper | 73.2 | 66.8 | 84.0 | 37.3 | 79.9 | 43.1 | 46.2 | 61.5 | |
+| Qwen3-Reranker-8B | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Jev joint | paper | 73.0 | 70.9 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | |
+| Jev joint | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Jev isolated | paper | 71.1 | 68.1 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | |
+| Jev isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Qwen3-0.6B (untuned), S1Rank q. | paper | 32.6 | 30.1 | 50.3 | 16.2 | 18.8 | 11.5 | 14.3 | 24.8 | |
+| Qwen3-0.6B (untuned), S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-0.6B isolated, S1Rank q. | paper | 33.4 | 29.3 | 58.2 | 17.0 | 16.2 | 13.0 | 21.5 | 26.9 | |
+| Kev-0.6B isolated, S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Qwen3-8B (untuned), S1Rank q. | paper | 70.4 | 64.9 | 80.2 | 34.1 | 72.8 | 24.0 | 37.1 | 54.8 | |
+| Qwen3-8B (untuned), S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-8B isolated, S1Rank q. | paper | 71.2 | 62.1 | 80.8 | 35.2 | 73.9 | 26.5 | 40.0 | 55.7 | |
+| Kev-8B isolated, S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Jev joint, S1Rank q. | paper | 73.3 | 71.4 | 85.0 | 38.2 | 81.0 | 39.9 | 46.8 | 62.2 | |
+| Jev joint, S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+
+### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)
+
+nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
+
+| System | NQ | HotpotQA | FiQA | ArguAna | Quora | SCIDOCS | FEVER | C-FEVER | CQADup | Avg |
+|---|---|---|---|---|---|---|---|---|---|---|
+
+All rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv`.
+<!-- RESULTS:END -->
+
+## 5. How to rerun
+
+```bash
+W=<work dir>; git clone https://github.com/KanishkaGD/decision-rerank $W/decision-rerank
+git -C $W/decision-rerank checkout c1d5442 && git -C $W/decision-rerank apply $PWD/repro/decision-rerank.patch
+# environment: repro/setup_env.sbatch; weights: repro/setup_models.sbatch (+ repro/fetch_repo.py, repro/pdl.py)
+sbatch -J bm25 repro/first_stage.sbatch "dl19 dl20 trec-covid nfcorpus scifact touche dbpedia"
+sbatch -p batch -t 04:00:00 -J g1 repro/rerank_node.sbatch "qwen3-reranker-0.6b:none kev-0.6b-isolated:answer" "dl19 dl20"
+repro/update_results.sh   # merge finished shards, rebuild results/*.md
+```
+
+## 6. Status log
 
 | Time (UTC) | Update |
 |---|---|
@@ -73,3 +141,4 @@ Ours rows for every model: pending (environment and first stage being set up).
 | 2026-12-03 07:15 | Code ready: authors' `cdm` package (commit c1d5442) + our patch (`repro/decision-rerank.patch`: query sharding across GPUs, extension datasets, task-specific questions); shard driver/merge/table scripts in `repro/`. Env (torch 2.14.1+cu126, transformers 5.19, Pyserini 2.4 + Java 21) and model downloads running on CPU nodes; BM25 and 4 GPU node jobs queued behind them. Login-node network is throttled, so downloads moved to compute nodes. |
 | 2026-12-03 07:19 | Qwen3-Reranker-8B weights and Kev-0.6B adapter downloaded (parallel ranged downloads on a CPU node: ~4 GB/shard in ~3 min); torch installed, remaining Python deps installing; Kev-8B / Qwen3-Base downloads running. No results yet (BM25 and GPU jobs wait on the environment). |
 | 2026-12-03 07:58 | Environment ready (torch 2.14.1+cu126, transformers 5.19.0, Pyserini 2.4.0, Kev @5e42a7a). All model weights in place (Qwen3-0.6B/8B, Qwen3-Reranker-0.6B/8B, Kev-0.6B/8B + Qwen3-0.6B/8B-Base). First BM25 attempt failed: the bundled Java 21 runtime lacks `jdk.incubator.vector`, which Pyserini requests; the option is now only added when the module exists (BM25 scores do not depend on it). Pyserini's single-stream index download was too slow (1.4 GB in 27 min), so indexes are now prefetched with parallel ranged downloads (`repro/prefetch_indexes.py`). BM25 jobs restarted; GPU jobs wait on them. |
+| 2026-12-03 08:20 | **BM25 reproduces the paper exactly on all 7 collections** (e.g. DL19 50.58, DBPedia 31.80) and Pyserini 2CR on the extension sets (FiQA 23.61, ArguAna 39.70 with `--remove-query`, SCIDOCS 14.90). First reranker results: Kev-0.6B isolated DL19 35.3 / DL20 30.5 / COVID 56.1 vs paper 35.3 / 30.5 / 55.9. Smoke tests pass for Qwen3-Reranker, untuned Qwen3 and Kev (Kev needed a local-snapshot fix for offline nodes). Qwen3-Reranker-8B failed in the first node job (HF cache linked before its download finished) and was resubmitted. 13 GPU node jobs (reproduction + extension) queued or running. |

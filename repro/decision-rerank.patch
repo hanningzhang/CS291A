@@ -324,3 +324,23 @@ index 30e4487..e8b5966 100644
          self.question = question
          self.chat_user, self.completion = TEMPLATES[question]
          self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, padding_side="left")
+diff --git a/src/cdm/rerankers/system_one.py b/src/cdm/rerankers/system_one.py
+index 19ce4c5..a57a506 100644
+--- a/src/cdm/rerankers/system_one.py
++++ b/src/cdm/rerankers/system_one.py
+@@ -357,6 +357,15 @@ class KevBackend:
+         self.batch_size = batch_size
+         self.dtype = dtype
+         self.ref = f"{model_id}@{revision}" if revision else model_id
++        # [CS291A] Offline (compute nodes), Kev's snapshot_download(allow_patterns=...) still queries the Hub API; hand
++        # it the pinned snapshot directory of the HF cache instead (same files, same revision).
++        import os
++
++        if os.environ.get("HF_HUB_OFFLINE") and revision:
++            hub = os.path.join(os.environ.get("HF_HOME", os.path.expanduser("~/.cache/huggingface")), "hub")
++            local = os.path.join(hub, "models--" + model_id.replace("/", "--"), "snapshots", revision)
++            if os.path.isdir(local):
++                self.ref = local
+         self.checkpoint = Checkpoint(self.ref)
+         opts = LoadOptions(dtype={None: None, "float32": torch.float32, "bfloat16": torch.bfloat16}[dtype])
+         self.tokenizer, self.model = self.checkpoint.load(device, opts)

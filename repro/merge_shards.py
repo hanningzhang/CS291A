@@ -79,7 +79,7 @@ def main() -> int:
                 if r.get("prob") is not None:
                     scored.append((r["qid"], r["docid"], r["prob"]))
         m = json.load(open(os.path.join(d, "manifest.json")))
-        metrics = m.get("metrics", {})
+        metrics = m.get("config", {}).get("metrics") or m.get("metrics", {})  # cdm manifests: config.metrics
         for k in totals:
             totals[k] += float(metrics.get(k) or 0)
         truncated += float(metrics.get("truncated_frac") or 0) * float(metrics.get("n_pairs") or 0)

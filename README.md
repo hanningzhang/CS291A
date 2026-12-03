@@ -32,6 +32,11 @@ up to 9B decision tuning adds nothing over asking the untuned model. Closed Jev 
    one (ArguAna: counter-argument; Quora, CQADupStack: duplicate question; FEVER, Climate-FEVER: evidence; SCIDOCS:
    citation).
 
+Terminology: the slides' "MTEB-R" means the BEIR / MTEB(eng, v1) retrieval sets (15 datasets). The Qwen3 report
+uses "MTEB-R" for MTEB(eng, v2) retrieval, which has no NFCorpus, SciFact or DBPedia. MTEB's MS MARCO task is the dev
+split, which DL19/20 do not cover (they only share the corpus). A fact-check of every number on the slides is in
+`notes/slide_fact_check.md`.
+
 ## 3. Settings
 
 ### Reproduction (identical to the authors' code, run unchanged)
@@ -81,21 +86,21 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | BM25 | paper | 50.6 | 48.0 | 59.5 | 32.2 | 67.9 | 44.2 | 31.8 | 47.7 | |
 | BM25 | **ours** | 50.6 (+0.0) | 48.0 (+0.0) | 59.5 (+0.0) | 32.2 (+0.0) | 67.9 (+0.0) | 44.2 (+0.0) | 31.8 (+0.0) | 47.7 | +0.0 |
 | Qwen3-0.6B (untuned) | paper | 43.3 | 32.7 | 50.9 | 15.1 | 14.2 | 16.8 | 15.3 | 26.9 | |
-| Qwen3-0.6B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Qwen3-0.6B (untuned) | **ours** | 43.4 (+0.1) | 32.8 (+0.1) | 50.7 (-0.2) | 15.2 (+0.1) | 14.2 (+0.1) | 16.7 (-0.1) | pending | – |  |
 | Kev-0.6B joint | paper | 23.3 | 15.1 | 36.8 | 12.4 | 4.5 | 5.2 | 8.4 | 15.1 | |
 | Kev-0.6B joint | **ours** | 23.1 (-0.2) | 15.1 (+0.0) | 36.8 (-0.1) | pending | pending | pending | pending | – |  |
 | Kev-0.6B isolated | paper | 35.3 | 30.5 | 55.9 | 16.5 | 15.5 | 14.1 | 22.9 | 27.3 | |
 | Kev-0.6B isolated | **ours** | 35.3 (-0.0) | 30.5 (-0.0) | 56.1 (+0.1) | 16.5 (-0.0) | 15.4 (-0.1) | 14.1 (+0.0) | 23.0 (+0.0) | 27.3 | -0.0 |
 | Qwen3-Reranker-0.6B | paper | 69.5 | 64.0 | 86.2 | 36.4 | 76.6 | 35.7 | 42.7 | 58.7 | |
-| Qwen3-Reranker-0.6B | **ours** | 69.5 (+0.0) | 64.1 (+0.0) | 86.1 (-0.1) | 36.3 (-0.0) | pending | pending | pending | – |  |
+| Qwen3-Reranker-0.6B | **ours** | 69.5 (+0.0) | 64.1 (+0.0) | 86.1 (-0.1) | 36.3 (-0.0) | 76.6 (+0.0) | 35.8 (+0.1) | 42.7 (-0.0) | 58.7 | -0.0 |
 | Qwen3-8B (untuned) | paper | 67.3 | 63.7 | 77.6 | 32.7 | 73.3 | 25.5 | 31.6 | 53.1 | |
 | Qwen3-8B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
 | Kev-8B joint | paper | 62.7 | 55.2 | 53.1 | 20.4 | 17.9 | 12.3 | 36.2 | 36.8 | |
-| Kev-8B joint | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-8B joint | **ours** | 62.7 (+0.0) | 55.2 (+0.0) | pending | pending | pending | pending | pending | – |  |
 | Kev-8B isolated | paper | 69.0 | 63.1 | 80.6 | 33.8 | 69.8 | 25.2 | 39.0 | 54.3 | |
-| Kev-8B isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-8B isolated | **ours** | 69.0 (+0.0) | 63.1 (+0.0) | pending | pending | pending | pending | pending | – |  |
 | Qwen3-Reranker-8B | paper | 73.2 | 66.8 | 84.0 | 37.3 | 79.9 | 43.1 | 46.2 | 61.5 | |
-| Qwen3-Reranker-8B | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Qwen3-Reranker-8B | **ours** | 73.2 (+0.0) | 66.8 (+0.0) | 84.0 (+0.0) | pending | pending | pending | pending | – |  |
 | Jev joint | paper | 73.0 | 70.9 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | |
 | Jev joint | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
 | Jev isolated | paper | 71.1 | 68.1 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | |
@@ -117,6 +122,44 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 
 | System | NQ | HotpotQA | FiQA | ArguAna | Quora | SCIDOCS | FEVER | C-FEVER | CQADup | Avg |
 |---|---|---|---|---|---|---|---|---|---|---|
+| BM25 | – | – | 22.6 | – | – | – | – | – | – | – |
+| Qwen3-Reranker-0.6B, web instr. | – | – | 39.5 | – | – | – | – | – | – | – |
+
+### 4.3 Statistics on our per-query results
+
+#### Reproduction: bootstrap 95% CI of our nDCG@10 (×100); ✓ = paper value inside the CI
+
+| System | DL19 | DL20 | COVID | NFC | SciF | Touché | DBP |
+|---|---|---|---|---|---|---|---|
+| Qwen3-0.6B | 43.4 [36.5, 50.3] ✓ | 32.8 [26.4, 39.2] ✓ | 50.7 [43.2, 58.4] ✓ | 15.2 [12.7, 17.8] ✓ | 14.2 [11.3, 17.3] ✓ | 16.7 [12.5, 21.1] ✓ | – |
+| Kev-0.6B joint | 23.1 [16.3, 30.4] ✓ | 15.1 [10.7, 20.1] ✓ | 36.8 [30.0, 43.7] ✓ | – | – | – | – |
+| Kev-0.6B isolated | 35.3 [27.0, 43.8] ✓ | 30.5 [23.7, 37.4] ✓ | 56.1 [48.3, 63.8] ✓ | 16.5 [13.9, 19.2] ✓ | 15.4 [12.4, 18.5] ✓ | 14.1 [10.3, 18.0] ✓ | 23.0 [20.8, 25.3] ✓ |
+| Qwen3-Reranker-0.6B | 69.5 [62.6, 76.1] ✓ | 64.1 [57.3, 70.5] ✓ | 86.1 [80.9, 90.8] ✓ | 36.3 [32.9, 39.9] ✓ | 76.6 [72.7, 80.4] ✓ | 35.8 [29.5, 41.9] ✓ | 42.7 [40.2, 45.3] ✓ |
+| Kev-8B joint | 62.7 [55.2, 69.7] ✓ | 55.2 [47.5, 62.6] ✓ | – | – | – | – | – |
+| Kev-8B isolated | 69.0 [61.9, 75.8] ✓ | 63.1 [56.3, 69.7] ✓ | – | – | – | – | – |
+| Qwen3-Reranker-8B | 73.2 [66.4, 79.6] ✓ | 66.8 [60.3, 72.9] ✓ | 84.0 [78.7, 88.9] ✓ | – | – | – | – |
+
+Paper value inside our 95% CI: 30 of 30 cells.
+
+#### Reproduction: paired t-tests per backbone (Holm over 7 collections, α = 0.05)
+
+Δ = mean per-query nDCG@10 difference ×100; **bold** = significant after Holm.
+
+**Qwen3-0.6B** (best decision mode: isolated)
+
+| Test | DL19 | DL20 | COVID | NFC | SciF | Touché | DBP | significant |
+|---|---|---|---|---|---|---|---|---|
+| ∗ reranker − Kev isolated | **+34.2** | **+33.6** | **+30.1** | **+19.8** | **+61.2** | **+21.6** | **+19.7** | 7/7 |
+
+Qwen3-8B: Kev runs incomplete, tests pending.
+
+
+#### Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)
+
+Datasets where the task question equals the paper's one (NQ, HotpotQA, FiQA for the question-based systems) are omitted. * = p < 0.05 (uncorrected).
+
+| System | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack |
+|---|---|---|---|---|---|---|---|---|---|
 
 All rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv`.
 <!-- RESULTS:END -->
@@ -143,3 +186,4 @@ repro/update_results.sh   # merge finished shards, rebuild results/*.md
 | 2026-12-03 07:58 | Environment ready (torch 2.14.1+cu126, transformers 5.19.0, Pyserini 2.4.0, Kev @5e42a7a). All model weights in place (Qwen3-0.6B/8B, Qwen3-Reranker-0.6B/8B, Kev-0.6B/8B + Qwen3-0.6B/8B-Base). First BM25 attempt failed: the bundled Java 21 runtime lacks `jdk.incubator.vector`, which Pyserini requests; the option is now only added when the module exists (BM25 scores do not depend on it). Pyserini's single-stream index download was too slow (1.4 GB in 27 min), so indexes are now prefetched with parallel ranged downloads (`repro/prefetch_indexes.py`). BM25 jobs restarted; GPU jobs wait on them. |
 | 2026-12-03 08:05 | **BM25 reproduces the paper exactly on all 7 collections** (e.g. DL19 50.58, DBPedia 31.80) and Pyserini 2CR on the extension sets (FiQA 23.61, ArguAna 39.70 with `--remove-query`, SCIDOCS 14.90). First reranker results: Kev-0.6B isolated DL19 35.3 / DL20 30.5 / COVID 56.1 vs paper 35.3 / 30.5 / 55.9. Smoke tests pass for Qwen3-Reranker, untuned Qwen3 and Kev (Kev needed a local-snapshot fix for offline nodes). Qwen3-Reranker-8B failed in the first node job (HF cache linked before its download finished) and was resubmitted. 13 GPU node jobs (reproduction + extension) queued or running. |
 | 2026-12-03 08:16 | Extension BM25 done for all 20 sets; every nDCG@10 equals Pyserini 2CR (e.g. FEVER 65.13, Climate-FEVER 16.51, NQ 30.55, HotpotQA 63.30, Quora 78.86, CQADupStack forums 20.15–48.22). Whole-node GPU jobs waited for idle nodes, so the remaining work now runs as 1-GPU Slurm arrays (`repro/rerank_shard.sbatch`, 8 shards each): 74 GPUs busy (reproduction: untuned Qwen3, Qwen3-Reranker-0.6B/8B, Kev-0.6B/8B isolated + joint, S1Rank-question ablation; extension: all systems × answer/task questions). |
+| 2026-12-03 08:18 | Qwen3-Reranker-0.6B reproduced on all 7 collections (69.5/64.1/86.1/36.3/76.6/35.8/42.7 vs paper 69.5/64.0/86.2/36.4/76.6/35.7/42.7), Kev-0.6B isolated on all 7 (avg within 0.1). All 24 finished cells have the paper's value inside our query-bootstrap 95% CI. Added `repro/analysis.py` (bootstrap CIs, the paper's paired t-tests with Holm; extension answer-vs-task tests) and `notes/slide_fact_check.md`. |

@@ -1,6 +1,4 @@
-Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 11:00 UTC; 641 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
-
-Pending (no merged run yet): Kev-0.6B joint ≈, answer q.: cqadupstack (3 forums).
+Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 11:31 UTC; 698 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
 
 ## (a) Rerank depth
 
@@ -31,7 +29,7 @@ nDCG@10 ×100 when only the BM25 top-k is reranked by the stored score and the r
 | Qwen3-0.6B, task q. | 30.3 | 23.8 | 20.0 | 16.0 | 11.9 | 10 | +18.4 | 9/9 |
 | Kev-0.6B isolated, answer q. | 32.1 | 26.0 | 23.4 | 20.5 | 17.5 | 10 | +14.6 | 9/9 |
 | Kev-0.6B isolated, task q. | 33.3 | 28.1 | 24.9 | 21.7 | 18.4 | 10 | +14.8 | 9/9 |
-| Kev-0.6B joint ≈, answer q. | pending (8/9) |||||||
+| Kev-0.6B joint ≈, answer q. | 30.0 | 22.8 | 19.1 | 13.7 | 9.1 | 10 | +20.9 | 9/9 |
 | Kev-0.6B joint ≈, task q. | 28.9 | 22.7 | 20.2 | 15.5 | 9.8 | 10 | +19.1 | 9/9 |
 | Qwen3-Reranker-0.6B, web instr. | 46.6 | 51.2 | 53.0 | 54.4 | 55.8 | 100 | +0.0 | 0/9 |
 | Qwen3-Reranker-0.6B, task instr. | 47.8 | 52.8 | 55.0 | 56.7 | 58.4 | 100 | +0.0 | 1/9 |
@@ -42,7 +40,7 @@ nDCG@10 ×100 when only the BM25 top-k is reranked by the stored score and the r
 | Qwen3-Reranker-8B, web instr. | 47.9 | 53.0 | 55.4 | 57.4 | 59.4 | 100 | +0.0 | 1/9 |
 | Qwen3-Reranker-8B, task instr. | 49.4 | 55.2 | 57.9 | 60.2 | 62.8 | 100 | +0.0 | 0/9 |
 
-Parity check: k = 100 reproduces the stored perquery.csv for all 641 configurations (max |Δ nDCG@10| = 1.1e-16).
+Parity check: k = 100 reproduces the stored perquery.csv for all 698 configurations (max |Δ nDCG@10| = 1.1e-16).
 
 ## (b) Fusion with BM25
 
@@ -67,7 +65,7 @@ Parity check: k = 100 reproduces the stored perquery.csv for all 641 configurati
 |---|---|---|---|---|---|---|
 | Qwen3-0.6B (untuned), answer q. | 0.45 | 12.3 | 39.0 | 27.6 | 9/0 of 9 | 1/4 of 9 |
 | Qwen3-0.6B (untuned), task q. | 0.45 | 11.9 | 39.4 | 28.3 | 9/0 of 9 | 1/3 of 9 |
-| Kev-0.6B joint, answer q. | 0.15 | pending (8/9) ||||| 
+| Kev-0.6B joint, answer q. | 0.15 | 9.1 | 39.9 | 25.5 | 9/0 of 9 | 1/0 of 9 |
 | Kev-0.6B isolated, answer q. | 0.40 | 17.5 | 39.5 | 29.8 | 9/0 of 9 | 3/1 of 9 |
 | Kev-0.6B isolated, task q. | 0.40 | 18.4 | 40.9 | 31.8 | 9/0 of 9 | 3/1 of 9 |
 | Qwen3-Reranker-0.6B, web instr. | 0.90 | 55.8 | 55.7 | 48.8 | 0/0 of 9 | 9/0 of 9 |
@@ -199,7 +197,7 @@ Per-set 95% CI half-widths (±, nDCG@10 ×100; CQADup = forum average):
 
 ## Findings
 
-- **Depth.** On the 7 reproduction sets, 5 of 8 systems peak before k=100: Qwen3-0.6B 42.9 at k=10 vs 26.9 at k=100 (7/7 sets peak below 100); Kev-0.6B joint 40.9 at k=10 vs 15.1 at k=100 (7/7 sets peak below 100); Kev-0.6B iso 43.4 at k=10 vs 27.3 at k=100 (7/7 sets peak below 100); Qwen3-8B 53.6 at k=30 vs 53.1 at k=100 (4/7 sets peak below 100); Kev-8B joint 44.5 at k=10 vs 36.8 at k=100 (7/7 sets peak below 100). Of these, only Qwen3-8B beats BM25 (47.7) at any depth. Peaking at k=100: QR-0.6B 50.7 → 58.7 from k=10 to 100; Kev-8B iso 50.3 → 54.3 from k=10 to 100; QR-8B 51.7 → 61.5 from k=10 to 100. Extension (13 finished rows): 9 peak before k=100, all of them untuned or Kev rows; e.g. Qwen3-8B, answer q. 38.1 at k=10 vs 34.6; Qwen3-8B, task q. 40.9 at k=20 vs 38.9; Kev-8B isolated, answer q. 38.8 at k=10 vs 35.8; Kev-8B isolated, task q. 41.8 at k=20 vs 39.8. Every Qwen3-Reranker row peaks at k=100.
+- **Depth.** On the 7 reproduction sets, 5 of 8 systems peak before k=100: Qwen3-0.6B 42.9 at k=10 vs 26.9 at k=100 (7/7 sets peak below 100); Kev-0.6B joint 40.9 at k=10 vs 15.1 at k=100 (7/7 sets peak below 100); Kev-0.6B iso 43.4 at k=10 vs 27.3 at k=100 (7/7 sets peak below 100); Qwen3-8B 53.6 at k=30 vs 53.1 at k=100 (4/7 sets peak below 100); Kev-8B joint 44.5 at k=10 vs 36.8 at k=100 (7/7 sets peak below 100). Of these, only Qwen3-8B beats BM25 (47.7) at any depth. Peaking at k=100: QR-0.6B 50.7 → 58.7 from k=10 to 100; Kev-8B iso 50.3 → 54.3 from k=10 to 100; QR-8B 51.7 → 61.5 from k=10 to 100. Extension (14 finished rows): 10 peak before k=100, all of them untuned or Kev rows; e.g. Qwen3-8B, answer q. 38.1 at k=10 vs 34.6; Qwen3-8B, task q. 40.9 at k=20 vs 38.9; Kev-8B isolated, answer q. 38.8 at k=10 vs 35.8; Kev-8B isolated, task q. 41.8 at k=20 vs 39.8. Every Qwen3-Reranker row peaks at k=100.
 - **Fusion, decision models.** On BEIR-5, fusion does not lift the 0.6B models more than 0.5 points above BM25: α* = 0.45/0.40/0.15 (Qwen3-0.6B/Kev-0.6B iso/Kev-0.6B joint), BEIR-5 fused 47.0/47.3/47.2 vs BM25 47.1 (DL19+20, in-sample: 53.7/50.7/49.4 vs 49.3), extension 39.0/39.5 vs 39.7. At 8B it helps Kev: Kev-8B iso 49.7 → 53.4 on BEIR-5 (α* = 0.75; significantly better than alone on 4/5 sets), Kev-8B joint 28.0 → 37.1 (still below BM25, significantly on 3/5); it helps the untuned Qwen3-8B too (48.1 → 53.2, α* = 0.70), so after fusion Kev-8B iso − untuned Qwen3-8B is +0.2 points on BEIR-5 (alone: +1.5); fused Kev-8B iso stays 4.7 points below Qwen3-Reranker-8B alone (58.1).
 - **Fusion, rerankers and RRF.** The DL-tuned weight is α* = 0.90 (QR-0.6B) and 0.95 (QR-8B), so interpolation moves BEIR-5 by +0.6/+0.4 and the extension by -0.1/+0.2; RRF hurts them (QR-8B 58.1 → 54.9 on BEIR-5, 59.4 → 49.9 on the extension). For the untuned Qwen3-8B, interpolation and RRF both help: BEIR-5 48.1 → 53.2 fused / 52.0 RRF, extension 34.6 → 42.3 / 41.5. Interpolating the raw P(yes) instead of its min-max log-odds fails where P saturates: α*_P = 1.00 / 0.10 (Qwen3-8B / Qwen3-0.6B) and BEIR-5 48.2 / 47.1, i.e. the model alone or BM25 (48.1 / 47.1).
 - **Agreement.** At 8B, Kev isolated ranks more like its untuned sibling than like Qwen3-Reranker-8B: RBO 0.516 vs 0.462 (τ 0.476 vs 0.388) on the 7 sets, closer to the untuned model on 6/7 (not on Touché); untuned ↔ reranker 0.450; extension without CQADupStack 0.515 vs 0.442. At 0.6B the three rank almost independently (RBO 0.204–0.217; random ≈ 0.10), Kev-0.6B no closer to its untuned sibling (0.204) than to the reranker (0.217).

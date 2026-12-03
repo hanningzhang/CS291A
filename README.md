@@ -70,3 +70,4 @@ Ours rows for every model: pending (environment and first stage being set up).
 |---|---|
 | 2026-12-03 05:57 | Repo set up, README skeleton pushed. |
 | 2026-12-03 06:35 | Background research: paper, code (`KanishkaGD/decision-rerank`), exact settings and released numbers extracted. Qwen3-Reranker-0.6B/4B/8B weights downloaded; Pyserini + Java 21 environment being installed. Jev API key not yet available. |
+| 2026-12-03 07:27 | Code ready: authors' `cdm` package (commit c1d5442) + our patch (`repro/decision-rerank.patch`: query sharding across GPUs, extension datasets, task-specific questions); shard driver/merge/table scripts in `repro/`. Env (torch 2.14.1+cu126, transformers 5.19, Pyserini 2.4 + Java 21) and model downloads running on CPU nodes; BM25 and 4 GPU node jobs queued behind them. Login-node network is throttled, so downloads moved to compute nodes. |

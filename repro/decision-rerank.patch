@@ -1,0 +1,326 @@
+diff --git a/src/cdm/cli/rerank.py b/src/cdm/cli/rerank.py
+index 819714a..cef57f0 100644
+--- a/src/cdm/cli/rerank.py
++++ b/src/cdm/cli/rerank.py
+@@ -11,7 +11,7 @@ from cdm.config import OUTPUTS_FOLDER, SEED
+ from cdm.datasets import DATASETS, get_dataset
+ from cdm.energy import GpuEnergyMeter
+ from cdm.evaluation import calibration, evaluate, judged_pairs
+-from cdm.phrasings import NONE, PHRASINGS, get_phrasing
++from cdm.phrasings import NONE, PAPER_PHRASINGS, PHRASINGS, get_phrasing, task_phrasing
+ from cdm.provenance import write_manifest
+ from cdm.rerankers import SYSTEMS, load_reranker
+ from cdm.results_csv import result_exists, save_result
+@@ -66,11 +66,23 @@ def _seed_everything(seed: int) -> None:
+     "msmarco-dev); give it a --variant.",
+ )
+ @click.option("--max-queries", type=int, default=None, help="Only the first N queries (quick checks).")
++@click.option(
++    "--sample",
++    type=int,
++    default=None,
++    help="[CS291A] A seeded random sample of N queries (extension datasets with large query sets); subset 's<N>'.",
++)
++@click.option(
++    "--shard",
++    default=None,
++    help="[CS291A] 'i/n': score only queries i, i+n, ... (one GPU per shard); merge with repro/merge_shards.py.",
++)
+ @click.option("--no-save", is_flag=True, help="Print metrics only; write nothing.")
+ @click.option("--overwrite", is_flag=True, help="Recompute even if results.csv already has this configuration.")
+ @click.option("--seed", type=int, default=SEED, show_default=True)
+ def rerank(
+-    system, dataset, first_stage, depth, phrasings, variant, batch_size, adapter, max_queries, no_save, overwrite, seed
++    system, dataset, first_stage, depth, phrasings, variant, batch_size, adapter, max_queries, sample, shard, no_save,
++    overwrite, seed,
+ ):
+     """
+     Rerank the cached first-stage candidates of DATASET with SYSTEM. Stores the raw score (and probability, if the
+@@ -87,23 +99,36 @@ def rerank(
+     queries = list(read_candidates(os.path.join(cache, "candidates.jsonl.gz")))
+     if max_queries:
+         queries = queries[:max_queries]
++    subset_parts = [f"max{max_queries}"] if max_queries else []
++    # [CS291A] seeded sample (before sharding, so every shard sees the same sample), then the shard of this process.
++    if sample and sample < len(queries):
++        queries = sorted(random.Random(seed).sample(queries, sample), key=lambda q: q.qid)
++        subset_parts.append(f"s{sample}")
++    if shard:
++        i, n = (int(x) for x in shard.split("/"))
++        queries = queries[i::n]
++        subset_parts.append(f"shard{i}of{n}")
+     qrels = read_qrels(os.path.join(cache, "qrels.tsv"))
+-    subset = f"max{max_queries}" if max_queries else ""
++    subset = "-".join(subset_parts)
++    os.environ["CDM_DATASET"] = dataset  # [CS291A] lets task-specific prompts pick their dataset's wording
+ 
+     if adapter and not variant and not no_save:
+         raise click.ClickException("--adapter changes the result: give it a --variant (e.g. the checkpoint step).")
+     reranker = load_reranker(system, batch_size=batch_size, adapter=adapter)
+     energy = GpuEnergyMeter()  # GPU energy of the timed loop (efficiency run)
+     if phrasings is None:
+-        phrasing_ids = [p for p in PHRASINGS if p != NONE.id] if reranker.uses_phrasing else [NONE.id]
++        phrasing_ids = [p for p in PAPER_PHRASINGS] if reranker.uses_phrasing else [NONE.id]
+     elif phrasings == "all":
+-        phrasing_ids = [p for p in PHRASINGS if p != NONE.id]
++        phrasing_ids = [p for p in PAPER_PHRASINGS]
+     else:
+         phrasing_ids = phrasings.split(",")
+     if not reranker.uses_phrasing and phrasing_ids != [NONE.id]:
+         raise click.ClickException(f"{system} takes no phrasing; use --phrasings none.")
+ 
+     for phrasing_id in phrasing_ids:
++        # [CS291A] "task" = the dataset's task-specific question (src/cdm/phrasings.py, TASK_PHRASING)
++        if phrasing_id == "task":
++            phrasing_id = task_phrasing(dataset)
+         phrasing = get_phrasing(phrasing_id)
+         if reranker.uses_phrasing and not phrasing.frozen and ds.split == "test" and not max_queries:
+             click.echo(
+diff --git a/src/cdm/datasets.py b/src/cdm/datasets.py
+index 2ca6446..beb1a51 100644
+--- a/src/cdm/datasets.py
++++ b/src/cdm/datasets.py
+@@ -38,6 +38,9 @@ class Dataset:
+     split: str  # "test" (reported) or "dev" (only for selecting configurations, never reported as a result)
+     group: str  # "trec-dl" | "beir" | "msmarco"
+     pool: Optional[OfficialPool] = None
++    # [CS291A] Drop hits whose docid equals the qid, as Pyserini 2CR's `--remove-query` (ArguAna, Quora: the query
++    # text is itself a corpus document).
++    remove_query: bool = False
+ 
+     @property
+     def default_first_stage(self) -> str:
+@@ -50,7 +53,7 @@ class Dataset:
+         return first_stage_name("bm25", FIRST_STAGE_DEPTH)
+ 
+ 
+-def _beir(name: str, beir_id: Optional[str] = None) -> Dataset:
++def _beir(name: str, beir_id: Optional[str] = None, remove_query: bool = False, group: str = "beir") -> Dataset:
+     beir_id = beir_id or name
+     return Dataset(
+         name=name,
+@@ -59,10 +62,30 @@ def _beir(name: str, beir_id: Optional[str] = None) -> Dataset:
+         qrels=f"beir-v1.0.0-{beir_id}-test",
+         rel_threshold=1,
+         split="test",
+-        group="beir",
++        group=group,
++        remove_query=remove_query,
+     )
+ 
+ 
++# [CS291A] The other MTEB-R (BEIR) test sets, for the extension (slide 18). MS MARCO's MTEB split is dev, which the
++# paper keeps for calibration only; it is covered by TREC DL 2019/20 on the same corpus.
++CQADUPSTACK_FORUMS = (
++    "android", "english", "gaming", "gis", "mathematica", "physics", "programmers", "stats", "tex", "unix",
++    "webmasters", "wordpress",
++)
++EXTENSION = [
++    _beir("nq", group="beir-ext"),
++    _beir("hotpotqa", group="beir-ext"),
++    _beir("fiqa", group="beir-ext"),
++    _beir("arguana", remove_query=True, group="beir-ext"),
++    _beir("quora", remove_query=True, group="beir-ext"),
++    _beir("scidocs", group="beir-ext"),
++    _beir("fever", group="beir-ext"),
++    _beir("climate-fever", group="beir-ext"),
++    *[_beir(f"cqadupstack-{f}", group="beir-ext") for f in CQADUPSTACK_FORUMS],
++]
++
++
+ def _dl_v1(name: str, topics: str) -> Dataset:
+     return Dataset(name, "msmarco-v1-passage", topics, f"{name}-passage", 2, "test", "trec-dl")
+ 
+@@ -96,6 +119,7 @@ DATASETS: Dict[str, Dataset] = {
+         _beir("scifact"),
+         _beir("touche", "webis-touche2020"),
+         _beir("dbpedia", "dbpedia-entity"),
++        *EXTENSION,
+         # Development split (fine-tuning, post-hoc calibration); never reported as a result.
+         Dataset(
+             "msmarco-dev",
+diff --git a/src/cdm/first_stage.py b/src/cdm/first_stage.py
+index 5e7bfe0..de41c76 100644
+--- a/src/cdm/first_stage.py
++++ b/src/cdm/first_stage.py
+@@ -67,7 +67,11 @@ def retrieve_bm25(
+         qids = qids[:max_queries]
+     searcher = LuceneSearcher.from_prebuilt_index(dataset.index)
+     searcher.set_bm25(**BM25_PARAMS)
+-    hits = searcher.batch_search([queries[q] for q in qids], qids, k=depth, threads=threads)
++    # [CS291A] remove_query: one extra hit, then drop the query's own document (2CR `--remove-query`).
++    k = depth + 1 if dataset.remove_query else depth
++    hits = searcher.batch_search([queries[q] for q in qids], qids, k=k, threads=threads)
++    if dataset.remove_query:
++        hits = {q: [h for h in hs if h.docid != q][:depth] for q, hs in hits.items()}
+ 
+     results = []
+     for qid in qids:
+@@ -90,6 +94,7 @@ def retrieve_bm25(
+         "qrels": dataset.qrels,
+         "depth": depth,
+         **BM25_PARAMS,
++        "remove_query": dataset.remove_query,
+         "n_queries": len(qids),
+     }
+     return results, {q: qrels[q] for q in qids}, params
+diff --git a/src/cdm/phrasings.py b/src/cdm/phrasings.py
+index cd66bbe..50924a6 100644
+--- a/src/cdm/phrasings.py
++++ b/src/cdm/phrasings.py
+@@ -40,9 +40,39 @@ PHRASINGS: Dict[str, Phrasing] = {
+         # matches the relevance grade we score (>= 2 on TREC DL); S1Rank's wording also admits partially relevant
+         # passages. Fixed in advance but not chosen on msmarco-dev (the paper states this exception).
+         Phrasing("answer", "Does document `{doc}` answer the `query`?", frozen=True),
++        # [CS291A] Task-specific questions for MTEB-R/BEIR sets where "answer the query" does not describe relevance.
++        # Written once on 2026-12-03 before any run (not tuned on any data); "frozen" only to keep the CLI quiet.
++        Phrasing("counter", "Is document `{doc}` a counterargument to the argument in the `query`?", frozen=True),
++        Phrasing("duplicate", "Does document `{doc}` ask the same question as the `query`?", frozen=True),
++        Phrasing(
++            "evidence",
++            "Does document `{doc}` contain evidence that supports or refutes the claim in the `query`?",
++            frozen=True,
++        ),
++        Phrasing("cited", "Would a paper titled as the `query` cite document `{doc}`?", frozen=True),
+     ]
+ }
+ 
++# The paper's two questions: the default phrasings of a System One run (the CS291A ones are asked explicitly).
++PAPER_PHRASINGS = ["s1rank", "answer"]
++
++# [CS291A] The question each extension dataset gets in the "task" setting; datasets not listed keep "answer".
++TASK_PHRASING: Dict[str, str] = {
++    "arguana": "counter",
++    "quora": "duplicate",
++    **{f"cqadupstack-{f}": "duplicate" for f in (
++        "android", "english", "gaming", "gis", "mathematica", "physics", "programmers", "stats", "tex", "unix",
++        "webmasters", "wordpress")},
++    "fever": "evidence",
++    "climate-fever": "evidence",
++    "scifact": "evidence",
++    "scidocs": "cited",
++}
++
++
++def task_phrasing(dataset: str) -> str:
++    return TASK_PHRASING.get(dataset, "answer")
++
+ 
+ def get_phrasing(phrasing_id: str) -> Phrasing:
+     try:
+diff --git a/src/cdm/rerankers/__init__.py b/src/cdm/rerankers/__init__.py
+index 1585e8e..541ef96 100644
+--- a/src/cdm/rerankers/__init__.py
++++ b/src/cdm/rerankers/__init__.py
+@@ -167,6 +167,32 @@ SYSTEMS: Dict[str, SystemSpec] = {
+         # (permutation-invariant). The trained-reranker counterpart of the System One joint mode (RQ1). Trained on
+         # BM25 top-100 lists: at most 100 candidates. Runs in its own container (lightning-ir needs transformers < 5;
+         # container/lightning-ir.def).
++        # [CS291A] Task-specific variants for the extension: the untuned models asked the dataset's question
++        # (phrasings.TASK_PHRASING) and Qwen3-Reranker with the dataset's MTEB instruction (TASK_INSTRUCTIONS).
++        *[
++            SystemSpec(
++                f"{name}-task",
++                "prompted",
++                model_id,
++                {"dtype": dtype, "mode": mode, "question": "task", "batch_size": 16},
++                revision=rev,
++            )
++            for name, model_id, rev, dtype, mode in PROMPTED
++            if name in ("qwen3-0.6b-prompted", "qwen3-8b-prompted")
++        ],
++        *[
++            SystemSpec(
++                f"qwen3-reranker-{size}-task",
++                "qwen3-reranker",
++                f"Qwen/Qwen3-Reranker-{size.upper()}",
++                {"batch_size": batch, "instruction": "task"},
++                revision=rev,
++            )
++            for size, rev, batch in (
++                ("0.6b", "e61197ed45024b0ed8a2d74b80b4d909f1255473", 64),
++                ("8b", "77d193c791ed757ca307ee72715aa132723da912", 16),
++            )
++        ],
+         SystemSpec(
+             "set-encoder-large",
+             "set-encoder",
+diff --git a/src/cdm/rerankers/pointwise_lm.py b/src/cdm/rerankers/pointwise_lm.py
+index 77e2b9c..3844eed 100644
+--- a/src/cdm/rerankers/pointwise_lm.py
++++ b/src/cdm/rerankers/pointwise_lm.py
+@@ -16,6 +16,27 @@ from cdm.phrasings import Phrasing
+ from cdm.rerankers.base import Reranker, Scores
+ 
+ QWEN3_INSTRUCTION = "Given a web search query, retrieve relevant passages that answer the query"
++# [CS291A] Task instructions for the extension datasets, in the wording of the E5-Mistral / Qwen3-Embedding MTEB
++# evaluation (one per task); datasets not listed keep the web-search instruction above.
++_CQA = "Given a question, retrieve detailed question descriptions from Stackexchange that are duplicates to the given question"
++TASK_INSTRUCTIONS = {
++    "arguana": "Given a claim, find documents that refute the claim",
++    "quora": "Given a question, retrieve questions that are semantically equivalent to the given question",
++    "fever": "Given a claim, retrieve documents that support or refute the claim",
++    "climate-fever": "Given a claim about climate change, retrieve documents that support or refute the claim",
++    "scifact": "Given a scientific claim, retrieve documents that support or refute the claim",
++    "scidocs": "Given a scientific paper title, retrieve paper abstracts that are cited by the given paper",
++    "fiqa": "Given a financial question, retrieve user replies that best answer the question",
++    "nq": "Given a question, retrieve Wikipedia passages that answer the question",
++    "hotpotqa": "Given a multi-hop question, retrieve documents that can help answer the question",
++    "nfcorpus": "Given a question, retrieve relevant documents that best answer the question",
++    "trec-covid": "Given a query on COVID-19, retrieve documents that answer the query",
++    "touche": "Given a question, retrieve detailed and persuasive arguments that answer the question",
++    "dbpedia": "Given a query, retrieve relevant entity descriptions from DBPedia",
++    **{f"cqadupstack-{f}": _CQA for f in (
++        "android", "english", "gaming", "gis", "mathematica", "physics", "programmers", "stats", "tex", "unix",
++        "webmasters", "wordpress")},
++}
+ QWEN3_SYSTEM = (
+     'Judge whether the Document meets the requirements based on the Query and the Instruct provided. Note that the '
+     'answer can only be "yes" or "no".'
+@@ -215,6 +236,10 @@ class Qwen3Reranker(_YesNoReranker):
+         from transformers import AutoTokenizer
+ 
+         super().__init__(name, model_id, revision, max_length, batch_size, dtype, device)
++        if instruction == "task":  # [CS291A] the dataset's MTEB instruction (TASK_INSTRUCTIONS), set by `cdm rerank`
++            import os
++
++            instruction = TASK_INSTRUCTIONS.get(os.environ.get("CDM_DATASET", ""), QWEN3_INSTRUCTION)
+         self.instruction = instruction
+         self.system = system
+         self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, padding_side="left")
+diff --git a/src/cdm/rerankers/prompted.py b/src/cdm/rerankers/prompted.py
+index 30e4487..e8b5966 100644
+--- a/src/cdm/rerankers/prompted.py
++++ b/src/cdm/rerankers/prompted.py
+@@ -35,6 +35,18 @@ TEMPLATES = {
+         "Query: {query}\nDocument: {doc}\n" + ANSWER_QUESTION + " Answer yes or no.\nAnswer:",
+     ),
+ }
++# [CS291A] The task-specific questions of src/cdm/phrasings.py in plain words, same two templates.
++_TASK_QUESTIONS = {
++    "counter": "Is the document a counterargument to the argument in the query?",
++    "duplicate": "Does the document ask the same question as the query?",
++    "evidence": "Does the document contain evidence that supports or refutes the claim in the query?",
++    "cited": "Would a paper titled as the query cite the document?",
++}
++for _qid, _q in _TASK_QUESTIONS.items():
++    TEMPLATES[_qid] = (
++        'Query: {query}\nDocument: {doc}\n\n' + _q + ' Answer with only "yes" or "no".',
++        "Query: {query}\nDocument: {doc}\n" + _q + " Answer yes or no.\nAnswer:",
++    )
+ DOC = "\x00DOC\x00"  # placeholder: the prompt is rendered once around it, the passage tokens go in between
+ 
+ 
+@@ -61,6 +73,12 @@ class PromptedJudge(_YesNoReranker):
+             raise ValueError(f"mode must be 'chat' or 'completion', not '{mode}'")
+         super().__init__(name, model_id, revision, max_length, batch_size, dtype, device)
+         self.mode = mode
++        if question == "task":  # [CS291A] the dataset's question (phrasings.TASK_PHRASING), set by `cdm rerank`
++            import os
++
++            from cdm.phrasings import task_phrasing
++
++            question = task_phrasing(os.environ.get("CDM_DATASET", ""))
+         self.question = question
+         self.chat_user, self.completion = TEMPLATES[question]
+         self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, padding_side="left")

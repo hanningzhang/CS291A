@@ -108,13 +108,25 @@ Qwen3-0.6B to the 27B Kev and Clef, both questions; only Jev was not possible, f
   At 27B the decision fine-tune finally helps: Kev-27B joint 60.1 vs untuned Qwen3.8-27B 56.5 (the paper's one
   exception), while Clef (27B) does not (54.8 joint, 54.1 isolated). Joint mode hurts the small Kevs (Kev-0.6B 15.1 vs 27.3 isolated).
 
-**Extension: the ordering holds on 9 more BEIR/MTEB sets (sampled queries; section 4.2).**
-- Qwen3-Reranker-0.6B averages 55.8, against 17.5 for Kev-0.6B isolated, 12.3 for untuned Qwen3-0.6B and 39.7 for BM25.
-  The reranker beats Kev on 9 of 9 sets (Holm-significant).
-- At 8B the averages are 59.4 for the reranker and 34.6 for untuned Qwen3-8B.
-- Small decision and untuned models fall far below BM25 outside "does it answer the query" tasks.
-- Task-specific wording matters there. It lifts untuned Qwen3-8B to 38.9 (ArguAna 15.0 → 36.4, Quora 68.7 → 83.9).
-  MTEB instructions lift Qwen3-Reranker by +2.6 at 0.6B and +3.4 at 8B.
+**Extension: the ordering holds on 9 more BEIR/MTEB sets (sampled queries; section 4.2).** 9-set averages with the
+paper's question and instruction:
+
+| Backbone | Untuned | Kev isolated | Reranker fine-tune | BM25 |
+|---|---|---|---|---|
+| Qwen3-0.6B | 12.3 | 17.5 | 55.8 (Qwen3-Reranker) | 39.7 |
+| Qwen3-8B | 34.6 | 35.8 | 59.4 (Qwen3-Reranker) | 39.7 |
+| Qwen3.5-0.8B | 23.3 | 21.7 | 49.0 (Prism) | 39.7 |
+| Qwen3.5-4B | 36.6 | partial | 48.2 (Prism) | 39.7 |
+| Qwen3.5-9B | 38.9 | partial | 49.3 (Prism) | 39.7 |
+
+- The reranker fine-tune beats Kev on every new set (9/9, Holm-significant at 0.6B).
+- Decision tuning again adds little over the untuned model at 8B (+1.2).
+- Untuned and decision models up to 9B fall below BM25 on average. Even untuned Qwen3.8-27B (46.8) stays below the
+  0.6B reranker (55.8).
+- Kev-0.6B joint collapses further on the new sets (9.1).
+- Task-specific wording matters outside "does it answer the query" tasks. It lifts untuned Qwen3-8B to 38.9 and
+  Kev-8B isolated to 39.8 (ArguAna 15 → 36, Quora 69–78 → 84). MTEB instructions lift Qwen3-Reranker by +2.6 at 0.6B
+  and +3.4 at 8B.
 
 **Beyond the paper (section 5).**
 - **Scale.** Untuned Qwen3 plateaus at 50–54 (Avg10) from 4B to 32B. It never reaches the 0.6B reranker (56.1).

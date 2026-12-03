@@ -47,14 +47,15 @@ ours vs the paper's ticks).
   - citation for SCIDOCS.
 
 **Results.**
-- **The paper's ordering holds on new data.** Averaged over the 9 sets:
+- **The paper's ordering holds on new data.** 9-set averages:
 
-  | | Qwen3-Reranker | Kev isolated | Untuned | BM25 |
+  | | Untuned | Kev isolated | Reranker FT | BM25 |
   |---|---|---|---|---|
-  | 0.6B | 55.8 | 17.5 | 12.3 | 39.7 |
-  | 8B | 59.4 | – | 34.6 | 39.7 |
+  | Qwen3-0.6B | 12.3 | 17.5 | 55.8 | 39.7 |
+  | Qwen3-8B | 34.6 | 35.8 | 59.4 | 39.7 |
+  | Qwen3.5-0.8B | 23.3 | 21.7 | 49.0 (Prism) | 39.7 |
 
-  The reranker beats Kev on 9 of 9 sets (Holm-significant). Untuned 0.6B models and Kev-0.6B fall far below BM25.
+  The reranker beats Kev on 9 of 9 sets. Even untuned Qwen3.8-27B (46.8) stays below the 0.6B reranker.
 - **Wording matters a lot outside "answer the query" tasks.** The task question lifts untuned Qwen3-8B from 34.6 to
   38.9 (ArguAna 15.0 → 36.4, Quora 68.7 → 83.9). MTEB instructions lift Qwen3-Reranker by +2.6 (0.6B) and +3.4 (8B).
 

@@ -1318,3 +1318,4 @@ repro/update_results.sh
 | 2026-12-03 16:27 | Checkpoint: Kev-27B isolated and Clef-Flash isolated on the 9 extension sets running (does the 27B decision fine-tune's advantage hold on new data?); finished sets merged. |
 | 2026-12-03 16:56 | Extension, 27B: Kev-27B isolated beats untuned Qwen3.8-27B on 6 of the 8 finished new sets (e.g. FEVER 81.5 vs 70.5, HotpotQA 68.1 vs 65.6) but not on ArguAna (43.6 vs 44.2) or Quora (65.2 vs 74.4); CQADupStack forums finishing. Clef-Flash isolated on the new sets: 37.9 avg (untuned Qwen3.5-9B 38.9, Prism-9B 49.3). |
 | 2026-12-03 17:10 | Last extension finished: Kev-27B isolated on the 9 new sets averages 49.0 vs 46.8 for untuned Qwen3.8-27B (better on 7 of 9) — the paper's 27B exception carries over to new data; it still trails the 0.6B Qwen3-Reranker (55.8). All experiments complete; tables, analyses and figures regenerated. |
+| 2026-12-03 17:24 | Checkpoint: nothing running; results final. |

@@ -25,7 +25,9 @@ up to 9B decision tuning adds nothing over asking the untuned model. Closed Jev 
    / 8B and Jev. Done in the end: **all 10 collections** (+ TREC DL 2021–2023 on MS MARCO v2) and **all backbones of
    the paper's Table 1** except the authors' own unreleased fine-tunes: Qwen3-0.6B / 8B, Qwen3.5-0.8B / 4B / 9B (untuned,
    Kev, Clef-Flash, Prism) and Qwen3.8-27B (untuned, Kev-27B, Clef; its reranker fine-tune is the authors' unreleased one), the
-   S1Rank-question ablation (Table 4) for every backbone, and the calibration statistics (Table 3, RQ2). Not possible: Jev (no TypeSafe API key).
+   S1Rank-question ablation (Table 4) for every backbone, the calibration statistics including post-hoc temperature /
+   Platt scaling (Table 3, RQ2) and the context rerankers bge-reranker-v2-m3 and monoT5-3B (Table 2). Not possible: Jev
+   (no TypeSafe API key).
 2. **Compare** with the paper's released numbers (`results/results.csv` of the authors' repo: one row per system ×
    collection, full precision). The paper's footnote promises per-passage outputs, but the public repo only has these
    aggregates, so we compare per collection, not per query.
@@ -57,6 +59,7 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 | Qwen3-Reranker-0.6B / 8B | `@e61197e`, `@77d193c`; model-card prompt with "Given a web search query, retrieve relevant passages that answer the query" for every collection; sigmoid(logit yes − logit no); max 1024 tokens; fp32 + TF32 |
 | Kev-0.6B / 8B | `jaredpalmer/kev-0.6b@dece6db`, `kev-8b@c80773d` (LoRA on Qwen3-0.6B/8B-Base), `kev` package @5e42a7a, fp32; S1Rank state `{"query", "documents": {D1..Dn}}`, one yes/no (Noul) question per document; joint = all 100 in one state (split in halves if too long), isolated = one per request; ties broken by BM25 rank |
 | Qwen3.5 / Qwen3.8 rows | untuned `Qwen/Qwen3.5-0.8B@2fc0636`, `-4B@851bf6e`, `-9B@c202236`, `Qwen/Qwen3.8-27B@1d4bf0f` (bf16); Kev `kev-0.8b@bf75a6a`, `kev-4b@6cfce5c`, `kev-9b@db029f0` (LoRA on Qwen3.5-*-Base), `kev-27b@af0e6d5` (bf16); Clef-Flash `Cloudflare/clef-flash@17f0b0a` (bf16, joint-schema head); Prism `infgrad/Prism-Qwen3.5-Reranker-0.8B@c607297`, `-4B@bfa8c64`, `-9B@1c40be9`; Clef (27B) `Cloudflare/clef@2f3de3d` (bf16, max length 16384) |
+| Table 2 context / Table 3 post-hoc | `BAAI/bge-reranker-v2-m3@953dc6f` (the authors' registry leaves it unpinned), `castorini/monot5-3b-msmarco-10k@bc0c419` + `google-t5/t5-base@a9723ea` tokenizer; post-hoc temperature / Platt scaling fitted on the BM25 top-100 of the first 1,000 MS MARCO dev queries (`cdm posthoc`) |
 | TREC DL 2021–2023 | the tracks' official top-100 files (= Pyserini BM25 top-100) with passage texts from the `msmarco-v2-passage` index (39 GB) |
 | Jev | `jev-1.13.0` via TypeSafe API, same request format; $0.042 per 1M input tokens (output free) |
 | Metric | nDCG@10 with `ir_measures` 0.4.3 (graded qrels), queries with no BM25 hit count as 0 |
@@ -87,16 +90,15 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 ## Key findings
 
 **Reproduction: the paper reproduces almost exactly** (all 10 collections, every released model of Table 1, from
-Qwen3-0.6B to the 27B Kev and Clef, with both the paper's and S1Rank's question (Tables 1, 3 and 4); only Jev was not
-possible, for lack of an API key).
+Qwen3-0.6B to the 27B Kev and Clef, with both the paper's and S1Rank's question (Tables 1–4); only Jev was not possible, for
+lack of an API key).
 - **Per-collection agreement.** 490 of 490 per-collection cells (49 system/question rows × 10 collections) have the
-  paper's value inside our query-bootstrap 95% CI. The 10-collection averages equal the paper's to ±0.07, except Clef (27B) isolated
-  (+0.15). BM25 matches Pyserini 2CR exactly.
+  paper's value inside our query-bootstrap 95% CI. The 10-collection averages equal the paper's to ±0.07 for 46 of the 49 rows; the
+  other three are Clef (27B) rows (isolated +0.15, isolated with S1Rank's question −0.18, joint with S1Rank's −0.11). BM25 matches Pyserini 2CR exactly.
 - **Statistics.** 376 of 380 paired t-test decisions agree with the paper's released ones (Holm over 10 collections;
   max |Δt| 0.67). That is every released test whose two systems we reran: paper's question 188/190, S1Rank's question
   188/190; the other released tests involve Jev or the authors' fine-tunes. The 4 that differ are borderline
-  (|t| 2.3–2.8 on both sides of the Holm threshold, 3 of them 27B bf16 models). The two that differ are Kev-27B joint vs untuned Qwen3.8-27B on DL20 and Touché, where
-  t = 2.53 / 2.59 (ours) vs 2.70 (paper) sit right at the Holm threshold; both 27B models run in bf16. ECE/Brier match to about 0.001, except Clef (27B) (up to 0.006). The fixed-cutoff and count statistics
+  (|t| 2.3–2.8 on both sides of the Holm threshold, 3 of them 27B bf16 models). ECE/Brier match to about 0.001, except Clef (27B) (up to 0.006). The fixed-cutoff and count statistics
   (F1@.5, regret, |S|, count MAE), checked on DL19/DL20 for the Qwen3 systems, match to about 0.01 (sections 4.3,
   5.6).
 - **Tables 2 and 3 too.**
@@ -1306,3 +1308,4 @@ repro/update_results.sh
 | 2026-12-03 15:04 | Last additions launched: the paper's Table 2 context rerankers (bge-reranker-v2-m3, monoT5-3B) on 10 collections, and Table 3's post-hoc calibration (temperature / Platt scaling fitted on 1,000 MS MARCO dev queries with the authors' `cdm posthoc`) for 7 rerankers. |
 | 2026-12-03 15:25 | Table 2 context rerankers: bge-reranker-v2-m3 and monoT5-3B reproduce the paper's own TREC DL 2019–2023 runs to ±0.1 (the paper takes their BEIR cells from the literature; our full 10-collection reruns average 57.0 / 57.2 vs the paper's literature-mixed 56.6 / 57.5). Post-hoc calibration waits for the last 3 MS MARCO dev runs. |
 | 2026-12-03 15:49 | Paper Table 3 post-hoc columns reproduced: temperature / Platt scaling of 7 rerankers fitted on 1,000 MS MARCO dev queries (authors' `cdm posthoc`) gives the paper's ECE N/T/P and F1@.5 N/P (one cell 0.1 off). With this every table of the paper (1–4) is reproduced for all released open models; only Jev (no API key) and the authors' unreleased fine-tunes are missing. |
+| 2026-12-03 15:50 | Final consistency pass over the README (plan, settings for the Table 2/3 runs, statistics wording, exact deviation summary: ±0.07 for 46 of 49 rows, the rest Clef 27B). |

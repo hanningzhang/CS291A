@@ -58,6 +58,10 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Clef (27B) joint | **ours** | 69.9 (-0.6) | 72.0 (-0.4) | 65.9 (-0.3) | 48.3 (+0.1) | 46.0 (+0.1) | 81.3 (+0.6) | 35.5 (-0.1) | 58.5 (-0.2) | 29.3 (+0.1) | 40.8 (-0.1) | 55.3 | 54.8 | -0.1 | -0.1 |
 | Clef (27B) isolated | paper | 69.4 | 68.5 | 66.5 | 43.7 | 43.3 | 80.3 | 36.2 | 62.7 | 28.1 | 40.5 | 55.1 | 53.9 | | |
 | Clef (27B) isolated | **ours** | 69.5 (+0.0) | 68.8 (+0.3) | 66.3 (-0.2) | 43.8 (+0.1) | 43.4 (+0.1) | 80.7 (+0.5) | 36.0 (-0.1) | 63.1 (+0.4) | 28.5 (+0.4) | 40.5 (+0.0) | 55.3 | 54.1 | +0.2 | +0.2 |
+| bge-reranker-v2-m3 (Table 2 context) | paper | 72.4 | 68.1 | 66.1 | 51.5 | 45.1 | – | – | – | – | – | – | – | | |
+| bge-reranker-v2-m3 (Table 2 context) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| monoT5-3B (Table 2 context) | paper | 71.8 | 68.9 | 66.7 | 49.5 | 45.0 | – | – | – | – | – | – | – | | |
+| monoT5-3B (Table 2 context) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
 | Jev joint | paper | 73.0 | 70.9 | 70.7 | 50.3 | 46.1 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | 59.1 | | |
 | Jev joint | **ours** | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | – | – |  |  |
 | Jev isolated | paper | 71.1 | 68.1 | 68.5 | 47.2 | 45.2 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | 57.1 | | |

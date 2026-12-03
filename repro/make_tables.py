@@ -51,6 +51,8 @@ SYSTEMS = [
     ("kev-27b-isolated", "answer", "Kev-27B isolated"),
     ("clef-joint", "answer", "Clef (27B) joint"),
     ("clef-isolated", "answer", "Clef (27B) isolated"),
+    ("bge-m3", "none", "bge-reranker-v2-m3 (Table 2 context)"),
+    ("monot5-3b", "none", "monoT5-3B (Table 2 context)"),
     ("jev-joint", "answer", "Jev joint"),
     ("jev-isolated", "answer", "Jev isolated"),
 ]
@@ -115,7 +117,7 @@ def load(path: str) -> pd.DataFrame:
     if not path or not os.path.exists(path):
         return pd.DataFrame(columns=["job", "system", "dataset", "first_stage", "phrasing", "variant", "subset"])
     df = pd.read_csv(path, dtype=str, keep_default_na=False)
-    return df[df.get("variant", "").isin(["", "d100"])]
+    return df  # every lookup filters its own variant (rerank: "" else "a100"; first stage: d100; posthoc: method)
 
 
 def lookup(df: pd.DataFrame, system: str, phrasing: str, dataset: str, subset: str = "") -> float:
@@ -132,6 +134,8 @@ def lookup(df: pd.DataFrame, system: str, phrasing: str, dataset: str, subset: s
         else:
             m &= df.phrasing == phrasing
     rows = df[m]
+    if system != "bm25" and not rows.empty:  # prefer the default run; the paper's DL19/20 context rows are "a100"
+        rows = rows[rows.variant == ""] if (rows.variant == "").any() else rows[rows.variant == "a100"]
     if rows.empty:
         return float("nan")
     return 100 * float(rows.iloc[-1]["nDCG@10"])
@@ -372,6 +376,34 @@ def table4(paper: pd.DataFrame, ours: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+POSTHOC = [("qwen3-reranker-0.6b", "Qwen3-Reranker-0.6B"), ("qwen3-reranker-8b", "Qwen3-Reranker-8B"),
+           ("prism-0.8b", "Prism-0.8B"), ("prism-4b", "Prism-4B"), ("prism-9b", "Prism-9B"),
+           ("monot5-3b", "monoT5-3B"), ("bge-m3", "bge-reranker-v2-m3")]
+
+
+def posthoc_table(paper: pd.DataFrame, ours: pd.DataFrame) -> str:
+    """Paper Table 3, post-hoc columns: ECE native / temperature / Platt and F1@.5 native / Platt, DL19-23 means."""
+    def mean(df, system, method, col):
+        m = (df.job == "posthoc") & (df.system == system) & (df.variant == method)
+        m &= df.dataset.isin(["dl19", "dl20", "dl21", "dl22", "dl23"])
+        r = df[m]
+        vals = [float(x) for x in r[col] if x not in ("", None)] if col in r else []
+        return sum(vals) / len(vals) if len(vals) == 5 else float("nan")
+
+    f3 = lambda v: "–" if v != v else f"{v:.3f}"  # noqa: E731
+    f1 = lambda v: "–" if v != v else f"{100 * v:.1f}"  # noqa: E731
+    lines = ["| Reranker | ECE N paper / ours | ECE T paper / ours | ECE P paper / ours | F1@.5 N paper / ours | "
+             "F1@.5 P paper / ours |", "|---|---|---|---|---|---|"]
+    for system, label in POSTHOC:
+        cells = []
+        for method, col, f in (("native", "ECE", f3), ("temperature", "ECE", f3), ("platt", "ECE", f3),
+                               ("native", "cut_F1@0.5", f1), ("platt", "cut_F1@0.5", f1)):
+            a, b = mean(paper, system, method, col), mean(ours, system, method, col)
+            cells.append(f"{f(a)} / {f(b) if b == b else 'pending'}")
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
 def cqa_mean(df: pd.DataFrame, system: str, phrasing: str, subset_of) -> float:
     vals = [lookup(df, system, phrasing, f"cqadupstack-{f}", subset_of(f"cqadupstack-{f}"))
             for f in ("android", "english", "gaming", "gis", "mathematica", "physics", "programmers", "stats",
@@ -435,6 +467,11 @@ def main() -> None:
         f.write("Task-specific wording on the paper's own BEIR sets (nDCG@10 ×100, all queries): Qwen3-Reranker with "
                 "each dataset's MTEB instruction; untuned/Kev with the evidence question on SciFact (claims).\n\n"
                 + wording_paper_sets(ours) + "\n")
+    with open(os.path.join(args.out, "posthoc.md"), "w") as f:
+        f.write("Paper Table 3, post-hoc calibration of the reranker fine-tunes: temperature (T) and Platt (P) scaling "
+                "fitted on the BM25 top-100 of the first 1,000 MS MARCO dev queries (authors' `cdm posthoc`), "
+                "evaluated on TREC DL 2019–2023 (means; ECE on judged pairs, F1@.5 = fixed cutoff at p ≥ 0.5); "
+                "paper / ours.\n\n" + posthoc_table(paper, ours) + "\n")
     with open(os.path.join(args.out, "table4.md"), "w") as f:
         f.write("Paper Table 4, question wording: S1Rank's question (Rel.) vs the paper's (Ans.), 10-collection average "
                 "nDCG@10 ×100 and ECE (mean over TREC DL 2019–2023, judged pairs, grade ≥ 2); paper / ours.\n\n"

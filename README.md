@@ -233,6 +233,10 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Clef (27B) joint | **ours** | 69.9 (-0.6) | 72.0 (-0.4) | 65.9 (-0.3) | 48.3 (+0.1) | 46.0 (+0.1) | 81.3 (+0.6) | 35.5 (-0.1) | 58.5 (-0.2) | 29.3 (+0.1) | 40.8 (-0.1) | 55.3 | 54.8 | -0.1 | -0.1 |
 | Clef (27B) isolated | paper | 69.4 | 68.5 | 66.5 | 43.7 | 43.3 | 80.3 | 36.2 | 62.7 | 28.1 | 40.5 | 55.1 | 53.9 | | |
 | Clef (27B) isolated | **ours** | 69.5 (+0.0) | 68.8 (+0.3) | 66.3 (-0.2) | 43.8 (+0.1) | 43.4 (+0.1) | 80.7 (+0.5) | 36.0 (-0.1) | 63.1 (+0.4) | 28.5 (+0.4) | 40.5 (+0.0) | 55.3 | 54.1 | +0.2 | +0.2 |
+| bge-reranker-v2-m3 (Table 2 context) | paper | 72.4 | 68.1 | 66.1 | 51.5 | 45.1 | – | – | – | – | – | – | – | | |
+| bge-reranker-v2-m3 (Table 2 context) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| monoT5-3B (Table 2 context) | paper | 71.8 | 68.9 | 66.7 | 49.5 | 45.0 | – | – | – | – | – | – | – | | |
+| monoT5-3B (Table 2 context) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
 | Jev joint | paper | 73.0 | 70.9 | 70.7 | 50.3 | 46.1 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | 59.1 | | |
 | Jev joint | **ours** | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | – | – |  |  |
 | Jev isolated | paper | 71.1 | 68.1 | 68.5 | 47.2 | 45.2 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | 57.1 | | |
@@ -368,6 +372,20 @@ Calibration of P(relevant) on the judged pairs of TREC DL (relevant = grade >= 2
 | Kev-27B isolated, S1Rank q. | 0.203 / 0.203 | 0.257 / 0.257 | 0.309 / 0.309 | 0.253 / 0.253 | 0.290 / 0.290 | 0.262 / 0.262 | 0.212 / 0.212 |
 | Clef (27B) joint, S1Rank q. | 0.094 / 0.094 | 0.155 / 0.155 | 0.161 / 0.161 | 0.151 / 0.151 | 0.172 / 0.172 | 0.147 / 0.146 | 0.157 / 0.157 |
 | Clef (27B) isolated, S1Rank q. | 0.175 / 0.175 | 0.238 / 0.239 | 0.272 / 0.272 | 0.232 / 0.233 | 0.282 / 0.282 | 0.240 / 0.240 | 0.228 / 0.229 |
+
+#### Post-hoc calibration (paper Table 3, T/P columns)
+
+Paper Table 3, post-hoc calibration of the reranker fine-tunes: temperature (T) and Platt (P) scaling fitted on the BM25 top-100 of the first 1,000 MS MARCO dev queries (authors' `cdm posthoc`), evaluated on TREC DL 2019–2023 (means; ECE on judged pairs, F1@.5 = fixed cutoff at p ≥ 0.5); paper / ours.
+
+| Reranker | ECE N paper / ours | ECE T paper / ours | ECE P paper / ours | F1@.5 N paper / ours | F1@.5 P paper / ours |
+|---|---|---|---|---|---|
+| Qwen3-Reranker-0.6B | 0.511 / pending | 0.326 / pending | 0.226 / pending | 31.8 / pending | 6.3 / pending |
+| Qwen3-Reranker-8B | 0.257 / pending | 0.237 / pending | 0.227 / pending | 46.3 / pending | 7.4 / pending |
+| Prism-0.8B | 0.243 / pending | 0.229 / pending | 0.237 / pending | 46.9 / pending | 5.7 / pending |
+| Prism-4B | 0.218 / pending | 0.202 / pending | 0.238 / pending | 51.0 / pending | 5.7 / pending |
+| Prism-9B | 0.242 / pending | 0.233 / pending | 0.238 / pending | 50.7 / pending | 5.7 / pending |
+| monoT5-3B | 0.312 / pending | 0.257 / pending | 0.232 / pending | 42.0 / pending | 5.8 / pending |
+| bge-reranker-v2-m3 | 0.231 / pending | 0.226 / pending | 0.236 / pending | 48.2 / pending | 5.7 / pending |
 
 ### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)
 
@@ -1279,3 +1297,4 @@ repro/update_results.sh
 | 2026-12-03 14:32 | Paper Table 4 nearly complete for all backbones: 20 of 22 rows done, every 10-collection average with S1Rank's and the paper's question and their difference within ±0.3 of the paper (Clef 27B isolated the largest gap). Remaining: Kev-9B joint and Kev-27B isolated with the S1Rank question; Kev-9B isolated on the extension. |
 | 2026-12-03 14:33 | Significance check extended to S1Rank-question tests: 356 of 360 released decisions agree (paper's question 188/190, S1Rank's 168/170); the 4 others are borderline. |
 | 2026-12-03 15:01 | **All runs finished.** Paper Table 4 complete for every backbone (S1Rank vs paper's question: all 22 rows within ±0.3). Final checks: the paper's value lies inside our 95% CI in 490 of 490 cells (49 rows × 10 collections); 376 of 380 released significance decisions agree (188/190 per question). Extension complete for Kev-4B / Kev-9B isolated (35.5 / 32.5 avg, below their untuned bases). |
+| 2026-12-03 15:04 | Last additions launched: the paper's Table 2 context rerankers (bge-reranker-v2-m3, monoT5-3B) on 10 collections, and Table 3's post-hoc calibration (temperature / Platt scaling fitted on 1,000 MS MARCO dev queries with the authors' `cdm posthoc`) for 7 rerankers. |

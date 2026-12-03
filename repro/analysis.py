@@ -123,16 +123,20 @@ def reproduction(outputs, paper):
 
 def significance_check(outputs, paper):
     """Recompute every paired t-test the paper released (paper's question, Holm over 10 collections) on our runs."""
-    sig = paper[(paper.job == "significance") & (paper.variant.str.endswith("@answer"))]
+    sig = paper[paper.job == "significance"]
     groups = {}
     for _, r in sig.iterrows():
         other = r["sig_other"]
-        key = (r["system"], r["phrasing"], other, r["sig_comparison"])
+        # variant "vs-<other>@<its question>" or "vs-<other>" (S1Rank's question for a System One model)
+        o_q = r["variant"].split("@", 1)[1] if "@" in r["variant"] else "s1rank"
+        key = (r["system"], r["phrasing"], other, o_q, r["sig_comparison"])
         groups.setdefault(key, []).append(r)
     rows, agree, n, max_dt, disagree = [], 0, 0, 0.0, []
-    for (system, phr, other, comp), rs in sorted(groups.items()):
+    by_q = {}
+    for (system, phr, other, o_q, comp), rs in sorted(groups.items()):
         a_phr = phr if system.startswith(SYSTEM_ONE) else "none"
-        o_phr = "answer" if other.startswith(SYSTEM_ONE) else "none"
+        o_phr = o_q if other.startswith(SYSTEM_ONE) else "none"
+        question = "S1Rank's" if (phr == "s1rank" or o_q == "s1rank") else "paper's"
         res, paper_rej, paper_t = {}, {}, {}
         for r in rs:
             d = r["dataset"]
@@ -151,18 +155,25 @@ def significance_check(outputs, paper):
             n += 1
             same = bool(rej.get(d)) == paper_rej[d]
             agree += same
+            by_q.setdefault(question, [0, 0])
+            by_q[question][0] += same
+            by_q[question][1] += 1
             dt = abs(res[d][0] - paper_t[d])
             max_dt = max(max_dt, dt)
             if not same:
                 disagree.append(f"{system} vs {other} ({comp}) on {LABEL.get(d, d)}: ours t = {res[d][0]:.2f}, "
                                 f"paper t = {paper_t[d]:.2f}")
-        rows.append(f"| {system} vs {other} | {comp} | {sum(rej.values())} | {sum(paper_rej.values())} | "
+        rows.append(f"| {system} vs {other} ({question} q.) | {comp} | {sum(rej.values())} | {sum(paper_rej.values())} | "
                     f"{max(abs(res[d][0] - paper_t[d]) for d in res):.2f} |")
-    lines = ["## Reproduction: the paper's paired t-tests (paper's question, Holm over 10 collections)", "",
-             "Every paper's-question test the paper released (results.csv, job = significance) whose two systems we reran, "
+    total_released = len(sig)
+    lines = ["## Reproduction: the paper's paired t-tests (Holm over 10 collections)", "",
+             "Every test the paper released (results.csv, job = significance) whose two systems we reran, "
              "recomputed on our per-query nDCG@10 (the paper released 430 decisions in total, incl. S1Rank-question and Jev "
              "tests).", "",
-             f"**{agree} of {n} test decisions agree with the paper; largest |t(ours) − t(paper)| = {max_dt:.2f}.**", "",
+             f"**{agree} of {n} test decisions agree with the paper; largest |t(ours) − t(paper)| = {max_dt:.2f}.** "
+             + "; ".join(f"{q} question: {a} of {m}" for q, (a, m) in sorted(by_q.items()))
+             + f". The paper released {total_released} decisions; the rest involve systems we could not run "
+               "(Jev, the authors' own fine-tunes).", "",
              "| Pair | Comparison | significant (ours, of 10) | significant (paper, of 10) | max abs Δt |",
              "|---|---|---|---|---|", *rows, ""]
     if disagree:

@@ -38,38 +38,57 @@
 
 Paper value inside our 95% CI: 330 of 330 cells.
 
-## Reproduction: the paper's paired t-tests (paper's question, Holm over 10 collections)
+## Reproduction: the paper's paired t-tests (Holm over 10 collections)
 
-Every paper's-question test the paper released (results.csv, job = significance) whose two systems we reran, recomputed on our per-query nDCG@10 (the paper released 430 decisions in total, incl. S1Rank-question and Jev tests).
+Every test the paper released (results.csv, job = significance) whose two systems we reran, recomputed on our per-query nDCG@10 (the paper released 430 decisions in total, incl. S1Rank-question and Jev tests).
 
-**188 of 190 test decisions agree with the paper; largest |t(ours) − t(paper)| = 0.49.**
+**356 of 360 test decisions agree with the paper; largest |t(ours) − t(paper)| = 0.55.** S1Rank's question: 168 of 170; paper's question: 188 of 190. The paper released 430 decisions; the rest involve systems we could not run (Jev, the authors' own fine-tunes).
 
 | Pair | Comparison | significant (ours, of 10) | significant (paper, of 10) | max abs Δt |
 |---|---|---|---|---|
-| clef-flash-isolated vs qwen3.5-9b-prompted-answer | decision-vs-base | 4 | 4 | 0.23 |
-| clef-flash-joint vs clef-flash-isolated | joint-vs-isolated | 3 | 3 | 0.37 |
-| clef-joint vs clef-isolated | joint-vs-isolated | 0 | 0 | 0.49 |
-| kev-0.6b-isolated vs qwen3-0.6b-prompted-answer | decision-vs-base | 1 | 1 | 0.15 |
-| kev-0.6b-joint vs kev-0.6b-isolated | joint-vs-isolated | 10 | 10 | 0.13 |
-| kev-0.8b-isolated vs qwen3.5-0.8b-prompted-answer | decision-vs-base | 2 | 2 | 0.07 |
-| kev-0.8b-joint vs kev-0.8b-isolated | joint-vs-isolated | 2 | 2 | 0.07 |
-| kev-27b-joint vs kev-27b-isolated | joint-vs-isolated | 0 | 0 | 0.39 |
-| kev-27b-joint vs qwen3.8-27b-prompted-answer | decision-vs-base | 6 | 8 | 0.32 |
-| kev-4b-isolated vs qwen3.5-4b-prompted-answer | decision-vs-base | 3 | 3 | 0.10 |
-| kev-4b-joint vs kev-4b-isolated | joint-vs-isolated | 2 | 2 | 0.08 |
-| kev-8b-isolated vs qwen3-8b-prompted-answer | decision-vs-base | 1 | 1 | 0.05 |
-| kev-8b-joint vs kev-8b-isolated | joint-vs-isolated | 5 | 5 | 0.02 |
-| kev-9b-joint vs kev-9b-isolated | joint-vs-isolated | 1 | 1 | 0.04 |
-| prism-0.8b vs kev-0.8b-isolated | reranker-vs-decision | 10 | 10 | 0.13 |
-| prism-4b vs kev-4b-isolated | reranker-vs-decision | 10 | 10 | 0.07 |
-| prism-9b vs clef-flash-isolated | reranker-vs-decision | 6 | 6 | 0.24 |
-| qwen3-reranker-0.6b vs kev-0.6b-isolated | reranker-vs-decision | 10 | 10 | 0.13 |
-| qwen3-reranker-8b vs kev-8b-isolated | reranker-vs-decision | 7 | 7 | 0.03 |
+| clef-flash-isolated vs qwen3.5-9b-prompted-answer (paper's q.) | decision-vs-base | 4 | 4 | 0.23 |
+| clef-flash-isolated vs qwen3.5-9b-prompted (S1Rank's q.) | decision-vs-base | 5 | 5 | 0.31 |
+| clef-flash-joint vs clef-flash-isolated (paper's q.) | joint-vs-isolated | 3 | 3 | 0.37 |
+| clef-flash-joint vs clef-flash-isolated (S1Rank's q.) | joint-vs-isolated | 2 | 2 | 0.26 |
+| clef-joint vs clef-isolated (paper's q.) | joint-vs-isolated | 0 | 0 | 0.49 |
+| clef-joint vs clef-isolated (S1Rank's q.) | joint-vs-isolated | 2 | 1 | 0.32 |
+| kev-0.6b-isolated vs qwen3-0.6b-prompted-answer (paper's q.) | decision-vs-base | 1 | 1 | 0.15 |
+| kev-0.6b-isolated vs qwen3-0.6b-prompted (S1Rank's q.) | decision-vs-base | 1 | 1 | 0.15 |
+| kev-0.6b-joint vs kev-0.6b-isolated (paper's q.) | joint-vs-isolated | 10 | 10 | 0.13 |
+| kev-0.6b-joint vs kev-0.6b-isolated (S1Rank's q.) | joint-vs-isolated | 10 | 10 | 0.08 |
+| kev-0.8b-isolated vs qwen3.5-0.8b-prompted-answer (paper's q.) | decision-vs-base | 2 | 2 | 0.07 |
+| kev-0.8b-isolated vs qwen3.5-0.8b-prompted (S1Rank's q.) | decision-vs-base | 1 | 1 | 0.11 |
+| kev-0.8b-joint vs kev-0.8b-isolated (paper's q.) | joint-vs-isolated | 2 | 2 | 0.07 |
+| kev-0.8b-joint vs kev-0.8b-isolated (S1Rank's q.) | joint-vs-isolated | 7 | 7 | 0.13 |
+| kev-27b-joint vs kev-27b-isolated (paper's q.) | joint-vs-isolated | 0 | 0 | 0.39 |
+| kev-27b-joint vs qwen3.8-27b-prompted-answer (paper's q.) | decision-vs-base | 6 | 8 | 0.32 |
+| kev-27b-joint vs qwen3.8-27b-prompted (S1Rank's q.) | decision-vs-base | 9 | 8 | 0.55 |
+| kev-4b-isolated vs qwen3.5-4b-prompted-answer (paper's q.) | decision-vs-base | 3 | 3 | 0.10 |
+| kev-4b-isolated vs qwen3.5-4b-prompted (S1Rank's q.) | decision-vs-base | 2 | 2 | 0.07 |
+| kev-4b-joint vs kev-4b-isolated (paper's q.) | joint-vs-isolated | 2 | 2 | 0.08 |
+| kev-4b-joint vs kev-4b-isolated (S1Rank's q.) | joint-vs-isolated | 3 | 3 | 0.02 |
+| kev-8b-isolated vs qwen3-8b-prompted-answer (paper's q.) | decision-vs-base | 1 | 1 | 0.05 |
+| kev-8b-isolated vs qwen3-8b-prompted (S1Rank's q.) | decision-vs-base | 3 | 3 | 0.02 |
+| kev-8b-joint vs kev-8b-isolated (paper's q.) | joint-vs-isolated | 5 | 5 | 0.02 |
+| kev-8b-joint vs kev-8b-isolated (S1Rank's q.) | joint-vs-isolated | 6 | 6 | 0.01 |
+| kev-9b-joint vs kev-9b-isolated (paper's q.) | joint-vs-isolated | 1 | 1 | 0.04 |
+| prism-0.8b vs kev-0.8b-isolated (paper's q.) | reranker-vs-decision | 10 | 10 | 0.13 |
+| prism-0.8b vs kev-0.8b-isolated (S1Rank's q.) | reranker-vs-decision | 10 | 10 | 0.12 |
+| prism-4b vs kev-4b-isolated (paper's q.) | reranker-vs-decision | 10 | 10 | 0.07 |
+| prism-4b vs kev-4b-isolated (S1Rank's q.) | reranker-vs-decision | 9 | 9 | 0.14 |
+| prism-9b vs clef-flash-isolated (paper's q.) | reranker-vs-decision | 6 | 6 | 0.24 |
+| prism-9b vs clef-flash-isolated (S1Rank's q.) | reranker-vs-decision | 5 | 5 | 0.26 |
+| qwen3-reranker-0.6b vs kev-0.6b-isolated (paper's q.) | reranker-vs-decision | 10 | 10 | 0.13 |
+| qwen3-reranker-0.6b vs kev-0.6b-isolated (S1Rank's q.) | reranker-vs-decision | 10 | 10 | 0.06 |
+| qwen3-reranker-8b vs kev-8b-isolated (paper's q.) | reranker-vs-decision | 7 | 7 | 0.03 |
+| qwen3-reranker-8b vs kev-8b-isolated (S1Rank's q.) | reranker-vs-decision | 7 | 7 | 0.02 |
 
 Disagreements:
 
+- clef-joint vs clef-isolated (joint-vs-isolated) on NFC: ours t = -2.82, paper t = -2.76
 - kev-27b-joint vs qwen3.8-27b-prompted-answer (decision-vs-base) on DL20: ours t = 2.53, paper t = 2.70
 - kev-27b-joint vs qwen3.8-27b-prompted-answer (decision-vs-base) on Touché: ours t = 2.59, paper t = 2.70
+- kev-27b-joint vs qwen3.8-27b-prompted (decision-vs-base) on DL19: ours t = 2.45, paper t = 2.30
 
 
 ## Extension: the paper's comparisons on the new sets (paper's question; Δ ×100, Holm over 9 sets)

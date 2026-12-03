@@ -7,11 +7,11 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Qwen3-0.6B (untuned) | paper | 43.3 | 32.7 | 50.9 | 15.1 | 14.2 | 16.8 | 15.3 | 26.9 | |
 | Qwen3-0.6B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
 | Kev-0.6B joint | paper | 23.3 | 15.1 | 36.8 | 12.4 | 4.5 | 5.2 | 8.4 | 15.1 | |
-| Kev-0.6B joint | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Kev-0.6B joint | **ours** | 23.1 (-0.2) | 15.1 (+0.0) | 36.8 (-0.1) | pending | pending | pending | pending | – |  |
 | Kev-0.6B isolated | paper | 35.3 | 30.5 | 55.9 | 16.5 | 15.5 | 14.1 | 22.9 | 27.3 | |
-| Kev-0.6B isolated | **ours** | 35.3 (-0.0) | 30.5 (-0.0) | 56.1 (+0.1) | 16.5 (-0.0) | pending | pending | pending | – |  |
+| Kev-0.6B isolated | **ours** | 35.3 (-0.0) | 30.5 (-0.0) | 56.1 (+0.1) | 16.5 (-0.0) | 15.4 (-0.1) | 14.1 (+0.0) | 23.0 (+0.0) | 27.3 | -0.0 |
 | Qwen3-Reranker-0.6B | paper | 69.5 | 64.0 | 86.2 | 36.4 | 76.6 | 35.7 | 42.7 | 58.7 | |
-| Qwen3-Reranker-0.6B | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| Qwen3-Reranker-0.6B | **ours** | 69.5 (+0.0) | 64.1 (+0.0) | 86.1 (-0.1) | 36.3 (-0.0) | pending | pending | pending | – |  |
 | Qwen3-8B (untuned) | paper | 67.3 | 63.7 | 77.6 | 32.7 | 73.3 | 25.5 | 31.6 | 53.1 | |
 | Qwen3-8B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
 | Kev-8B joint | paper | 62.7 | 55.2 | 53.1 | 20.4 | 17.9 | 12.3 | 36.2 | 36.8 | |

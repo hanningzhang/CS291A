@@ -52,8 +52,8 @@ Paper value inside our 95% CI: 84 of 84 cells.
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+11.6** | **+28.5** | **+13.1** | **+64.5** | **+8.2** | **+4.9** | **+45.0** | **+21.2** | – | 8/8 |
-| † Kev isolated − untuned | +0.0 | **-2.9** | **+2.7** | -0.1 | **+8.9** | **+1.4** | **-5.6** | -0.3 | – | 5/8 |
+| ∗ reranker − Kev isolated | **+11.6** | **+28.5** | **+13.1** | **+64.5** | **+8.2** | **+4.9** | **+45.0** | **+21.2** | **+15.3** | 9/9 |
+| † Kev isolated − untuned | +0.0 | **-2.9** | **+2.7** | -0.1 | **+8.9** | **+1.4** | **-5.6** | -0.3 | **+6.6** | 6/9 |
 
 
 ## Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)
@@ -65,6 +65,6 @@ Datasets where the task question equals the paper's one (NQ, HotpotQA, FiQA for 
 | Qwen3-0.6B | = | = | = | +0.7 | -8.3* | +0.1 | -0.1 | +3.8* | +0.3 |
 | Qwen3-8B | = | = | = | +21.4* | +15.1* | -0.1 | -3.5* | -0.6 | +6.5* |
 | Kev-0.6B isolated | = | = | = | +5.6* | +8.0* | -2.0* | -1.5 | -3.0* | +1.3* |
-| Kev-8B isolated | = | = | = | +20.9* | +6.7* | +1.1* | -0.8 | +0.5 | – |
+| Kev-8B isolated | = | = | = | +20.9* | +6.7* | +1.1* | -0.8 | +0.5 | +7.4* |
 | Qwen3-Reranker-0.6B | +2.1* | +1.7* | +3.0* | +6.6* | -1.4* | +1.4* | +2.5* | +4.8* | +2.8* |
 | Qwen3-Reranker-8B | +6.7* | +2.3* | +3.9* | +3.5* | +4.4* | +3.2* | +1.1* | +0.6 | +4.9* |

@@ -104,7 +104,10 @@ def cutoff_section(work, paper, qrels):
                     t3max[k] = max(t3max[k], diffs[k])
                 kmax = max(diffs, key=diffs.get)
                 if diffs[kmax] > worst[0]:
-                    worst = (diffs[kmax], kmax, f"{label} {q} {LABEL[ds]}")
+                    nq = r["cut_n_queries"]
+                    one = kmax in F1_KEYS and abs(diffs[kmax] * nq / 100 - 1) < 1e-3
+                    worst = (diffs[kmax], kmax, f"{label} {q} {LABEL[ds]}"
+                             + (f"; = 1/{nq}, one query changes its set at that cutoff" if one else ""))
                 wcell = f"{diffs[kmax]:.3f} {'pts' if kmax in F1_KEYS else 'psg'} ({kmax})"
             else:
                 wcell = "no paper row"
@@ -192,8 +195,8 @@ def calib_section(work, paper, qrels):
         if q == "answer":
             s1 = [(s, p2) for s, p2, l2, q2 in SYSTEMS if l2 == label and q2 == "S1Rank"][0]
             models.append((label, (system, ph), s1))
-    rng = np.random.default_rng(42)
     for label, ans, s1r in models:
+        rng = np.random.default_rng(42)  # per model, so a model's CI does not depend on which others are finished
         if not all((ds, *k) in rows for ds in DL for k in (ans, s1r)):
             lines.append(f"| {label} | pending | pending | pending | pending | | | |")
             continue
@@ -248,15 +251,14 @@ def sig_section(work, paper):
                 cells.append("pending")
                 continue
             r = paired_t(read_perquery(out_dir(work, ds, *a)), read_perquery(out_dir(work, ds, *bb)))
+            # The paper's row for the answer question is the one whose variant names the other system "@answer"
+            # (the reranker rows carry phrasing 'none' for both Kev questions, so the variant is what tells them apart).
             cand = sig[(sig.system == a[0]) & (sig.sig_other == bb[0]) & (sig.dataset == ds)
-                       & (sig.sig_comparison == comp)]
-            if comp != "reranker-vs-decision":
-                cand = cand[cand.phrasing == "answer"]
-            if len(cand) == 0:
+                       & (sig.sig_comparison == comp) & (sig.variant == f"vs-{bb[0]}@answer")]
+            if len(cand) != 1:
                 cells.append(f"{r['t']:.2f} (–)")
                 continue
-            # The reranker rows carry phrasing 'none' for both Kev questions: take the one whose delta is ours.
-            pr = cand.iloc[int(np.argmin(np.abs(cand.sig_delta.to_numpy(float) - r["delta"])))]
+            pr = cand.iloc[0]
             d = abs(r["t"] - float(pr.sig_t))
             dm, worst, n = max(dm, d), max(worst, d), n + 1
             flips += (r["p"] < 0.05) != (float(pr.sig_p) < 0.05)
@@ -323,11 +325,13 @@ def main():
     if "Kev-0.6B isolated" in summary:
         m, lo, hi = summary["Kev-0.6B isolated"]
         mps = [v[1].mean() for (ds, system, ph), v in rows.items() if "-0.6b" in system and "reranker" not in system]
-        fb.append(f"- The 0.6B models say yes to most pairs (mean P {min(mps):.2f}-{max(mps):.2f}), so every one of them, with either "
-                  f"question, has the lower ECE at ≥ 1 ({sum(follow.get('0.6B', []))} of "
-                  f"{len(follow.get('0.6B', []))} cells follow the named grade, i.e. only the S1Rank rows): the "
-                  f"higher base rate absorbs over-confidence, which is not evidence of grade-following. Kev-0.6B "
-                  f"isolated: answer@≥2 {m[0]:.3f}, S1Rank@≥2 {m[1]:.3f}, S1Rank@≥1 {m[2]:.3f}.")
+        ge1 = [c[1]["ECE"] < c[2]["ECE"] for (ds, system, ph), (_, _, _, c) in rows.items()
+               if "-0.6b" in system and "reranker" not in system]
+        fb.append(f"- The 0.6B models say yes to most pairs (mean P {min(mps):.2f}-{max(mps):.2f}); {sum(ge1)} of "
+                  f"{len(ge1)} of their (model, question, collection) cells have the lower ECE at ≥ 1 whatever the "
+                  f"question, so {sum(follow.get('0.6B', []))} of {len(follow.get('0.6B', []))} follow the named "
+                  f"grade only because the higher base rate absorbs over-confidence. Kev-0.6B isolated: answer@≥2 "
+                  f"{m[0]:.3f}, S1Rank@≥2 {m[1]:.3f}, S1Rank@≥1 {m[2]:.3f}.")
     fb.append(f"- Significance: {n_t} paired t-tests (∗/†/‡, answer question, 7 collections) match the paper's t within "
               f"{worst_t:.3f}; the p < 0.05 call differs in {flips}.")
     pend = [f"{lab} {q} ({','.join(LABEL[d] for d in DL if not ready(a.work, d, s, p))})" for s, p, lab, q in SYSTEMS

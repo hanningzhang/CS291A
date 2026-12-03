@@ -354,7 +354,7 @@ def lag_section(work, data):
               "ρ at s = −1 and s = +1, asym. The forward joint runs are repeated on the collections of the "
               "reversed-order runs.", "",
               "| Pair | collections | Δρ(0) | Δ partial s=−1 | Δ partial s=+1 | Δ asym |", "|---|---|---|---|---|---|"]
-    excess = {}
+    excess, sub = {}, {}
     rows = [(n, None) for n, _, _ in LAG_PAIRS if n != NULL]
     for fwd, rev in ((LAG_PAIRS[0][0], LAG_PAIRS[3][0]), (LAG_PAIRS[1][0], LAG_PAIRS[4][0])):
         if rev in res and len(res[rev]["sets"]) < len(REPRO):
@@ -365,6 +365,7 @@ def lag_section(work, data):
             lines.append(f"| {name} | | pending | | | |")
             continue
         r, nl = boot(name, sets), boot(NULL, sets)
+        sub[(name, tuple(sets))] = r
         if r["qsets"] != nl["qsets"]:
             lines.append(f"| {name} | {','.join(LABEL[d] for d in sets)} | n/a (other queries than the null) | | | |")
             continue
@@ -392,7 +393,7 @@ def lag_section(work, data):
             cells.append(f"{m[im]:.2f} / {m[i0]:.2f} / {m[ip]:.2f}")
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
     lines.append("")
-    return lines, res, excess
+    return lines, res, excess, sub
 
 
 # ---------------------------------------------------------------- (iv) window sweep
@@ -404,15 +405,12 @@ def sample_qids(work, ds, n, seed=42):
 
 
 def find_run(work, ds, system, subset):
-    """A sweep run's (phrasing, subset) with a merged perquery.csv: the answer phrasing first; the sampled subset
-    first, else the full set. None if pending."""
-    base = os.path.join(work, "outputs", ds, "bm25-d100", system)
-    if not os.path.isdir(base):
-        return None
-    for ph in ["answer"] + sorted(p for p in os.listdir(base) if p != "answer"):
-        for sub in ([subset, ""] if subset else [""]):
-            if ready(work, ds, system, ph, sub):
-                return ph, sub
+    """A sweep run's (phrasing, subset) with a merged perquery.csv, answer question only (the k = 1 / k = 100 columns
+    are answer-question runs, so another question must not stand in for a pending one); the sampled subset first,
+    else the full set. None if pending."""
+    for sub in ([subset, ""] if subset else [""]):
+        if ready(work, ds, system, "answer", sub):
+            return "answer", sub
     return None
 
 
@@ -569,7 +567,7 @@ def main():
 
     l1, o1, fe = length_section(data)
     l2, o2, auc = position_section(data)
-    l3, o3, excess = lag_section(work, data)
+    l3, o3, excess, sub = lag_section(work, data)
     l4, o4, bias = sweep_section(work)
 
     # ---------------- findings (every number below is computed above)
@@ -597,7 +595,8 @@ def main():
                   f"collections {a1:+.1f} [{al:+.1f}, {ah:+.1f}] per doubling. Only the <8k bin is close to isolated, "
                   f"and it consists of NFCorpus queries with a handful of candidates (mean "
                   f"{data['q']['0.6b'].query('tok < 8000').cps.mean():.0f} per state), where reranking has little room. "
-                  "This matches the ≤ 7.6k-token training states the paper cites for the small Kevs.")
+                  "This is consistent with the ≤ 7,552-token training states the paper quotes from the Kev-0.8B/4B "
+                  "model cards.")
     # Position: recency bias of Kev-0.6B (decile table, window runs), none for Kev-8B at k = 100; AUC by half.
     if "0.6b" in o2 and "8b" in o2 and all(("8b", m, "macro") in auc and ("0.6b", m, "macro") in auc
                                            for m in ("iso", "joint")):
@@ -634,15 +633,19 @@ def main():
                   f"1-10 {t8[('iso', 'rel')][0]:.3f} → {t8[('joint', 'rel')][0]:.3f}, non-relevant "
                   f"{t8[('iso', 'non')][0]:.3f} → {t8[('joint', 'non')][0]:.3f}).")
     # Reversed order: does the asymmetry follow the state order?
-    revs = []
+    revs, flips = [], []
     for fwd, rev in ((LAG_PAIRS[0][0], LAG_PAIRS[3][0]), (LAG_PAIRS[1][0], LAG_PAIRS[4][0])):
         if rev in o3:
             sets = o3[rev]["sets"]
             ef, er = excess.get((fwd, sets)), excess.get((rev, sets))
             if ef and er:
+                flips.append(er[3][2] < 0 < ef[3][1])  # CIs on opposite sides of 0
+                pf, pr = sub[(fwd, sets)]["pt"], sub[(rev, sets)]["pt"]
                 revs.append(f"{rev.split(',')[0]} ({','.join(LABEL[d] for d in sets)}): asym excess over the null "
                             f"{er[3][0]:+.3f} [{er[3][1]:+.3f}, {er[3][2]:+.3f}] reversed vs {ef[3][0]:+.3f} "
-                            f"[{ef[3][1]:+.3f}, {ef[3][2]:+.3f}] forward")
+                            f"[{ef[3][1]:+.3f}, {ef[3][2]:+.3f}] forward; ρ with the isolated P of the document before "
+                            f"D_i in the state vs of D_i itself: forward ρ(−1) {pf[2]:.3f} vs ρ(0) {pf[3]:.3f}, "
+                            f"reversed ρ(+1) {pr[4]:.3f} vs ρ(0) {pr[3]:.3f}")
     all7 = tuple(REPRO)
     have = [n for n in ("Kev-0.6B joint vs Kev-0.6B isolated", "Kev-8B joint vs Kev-8B isolated")
             if (n, all7) in excess]
@@ -655,11 +658,12 @@ def main():
                          f"{r['pt'][4]:.3f}, asymmetry ρ(−1) − ρ(+1) above the null by {ex[3][0]:+.3f} "
                          f"[{ex[3][1]:+.3f}, {ex[3][2]:+.3f}], partial ρ with the preceding document above the null "
                          f"by {ex[1][0]:+.3f} [{ex[1][1]:+.3f}, {ex[1][2]:+.3f}]")
-        fb.append(f"- Lag test: the joint answer for D_i mostly loses D_i's own signal and leaks only a little from "
-                  f"the preceding document. Null pair (two isolated scorers): ρ(−1) / ρ(0) / ρ(+1) = "
+        fb.append(f"- Lag test: the joint answer for D_i mostly loses D_i's own signal (ρ(0) far below the null), and "
+                  f"what it keeps leans towards the document before it in the state. Null pair (two isolated scorers): ρ(−1) / ρ(0) / ρ(+1) = "
                   f"{nl['pt'][2]:.3f} / {nl['pt'][3]:.3f} / {nl['pt'][4]:.3f}, symmetric. " + "; ".join(parts) + "."
-                  + (" With the candidate order reversed the asymmetry changes sign, so the leak follows the order "
-                     "of the state, not BM25 adjacency: " + "; ".join(revs) + "." if revs else ""))
+                  + ((" With the candidate order reversed the asymmetry changes sign, so the leak follows the order "
+                      "of the state, not BM25 adjacency: " if all(flips) else " Reversed candidate order: ")
+                     + "; ".join(revs) + "." if revs else ""))
     # Window sweep: per row with any finished sweep cell.
     cols = [1] + SWEEP_K + [100, "rev"]
     rows_done = []

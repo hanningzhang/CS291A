@@ -5,9 +5,12 @@ results/figures/fig4_cost_frontier.png.
 (a) Rerank depth: rerank only the BM25 top-k (k = 10, 20, 30, 50, 100) by the stored score; the other candidates keep
     their BM25 order below them. Exact for pointwise and isolated systems; approximate for Kev joint, whose
     probabilities were produced with all 100 passages in one state.
-(b) Fusion with BM25: alpha * P(model) + (1 - alpha) * per-query min-max(BM25 score), alpha on a 0.05 grid tuned on
-    mean(DL19, DL20) nDCG@10 and applied unchanged to the BEIR and extension sets (task-specific rows reuse the alpha of
-    their paper-question row); and reciprocal rank fusion (k = 60) of the BM25 and model rankings.
+(b) Fusion with BM25 (plan item 9): alpha * minmax(z) + (1 - alpha) * minmax(BM25 score), both min-max normalised per
+    query, z = the stored logit score for Qwen3-Reranker and the untuned models and logit(P) for Kev (whose stored score
+    is P); alpha on a 0.05 grid tuned on mean(DL19, DL20) nDCG@10 and applied unchanged to the BEIR and extension sets
+    (task-specific rows reuse the alpha of their paper-question row); and reciprocal rank fusion (k = 60) of the BM25
+    and model rankings. For comparison, the same interpolation on the raw probability (alpha * P + (1 - alpha) *
+    minmax(BM25), alpha tuned the same way) on the reproduction sets: it degenerates where P saturates near 1.
 (c) Agreement: per-query Kendall tau, extrapolated RBO (p = 0.9) and top-10 overlap between the rankings of the
     untuned model, Kev isolated and Qwen3-Reranker of each backbone (and BM25).
 (d) Cost: GPU-seconds and GPU-board joules per query, summed over the H100 shard manifests (config.metrics
@@ -209,12 +212,26 @@ def ranked_run(qids, data, scorer):
     return run
 
 
-def interp(alpha):
+def minmax(x):
+    span = x.max() - x.min()
+    return (x - x.min()) / span if span > 0 else np.zeros_like(x)
+
+
+def model_z(e, system):
+    """The model's log-odds: the stored score is the logit for Qwen3-Reranker and the untuned models; Kev stores P
+    (minus a 1e-6 BM25-rank tie-break), so its log-odds is logit(P)."""
+    if system.startswith("kev"):
+        p = np.clip(e.prob, 1e-7, 1 - 1e-7)
+        return np.log(p) - np.log1p(-p)
+    return e.score
+
+
+def interp(alpha, system, kind="z"):
+    """kind 'z' (plan item 9): alpha * minmax(z) + (1 - alpha) * minmax(BM25), per query. kind 'P': the raw
+    probability instead of minmax(z), which carries almost no signal where P saturates near 1."""
     def f(e):
-        b = e.bm25
-        span = b.max() - b.min()
-        bn = (b - b.min()) / span if span > 0 else np.zeros_like(b)
-        return alpha * e.prob + (1 - alpha) * bn
+        m = minmax(model_z(e, system)) if kind == "z" else e.prob
+        return alpha * m + (1 - alpha) * minmax(e.bm25)
     return f
 
 
@@ -320,10 +337,13 @@ def collect():
         "depth_parity": [],              # max |Δ| of k=100 vs perquery.csv per configuration
         "alone": {},                     # (ds, key) -> per-query Series (stored perquery.csv)
         "bm25": {},                      # ds -> per-query Series on the configuration's query set
-        "alpha_means": defaultdict(dict),  # fusion label -> {ds: {alpha: mean}}
+        "alpha_means": defaultdict(dict),  # fusion label -> {ds: {alpha: mean}} (min-max z, the plan's fusion)
+        "alpha_means_p": defaultdict(dict),  # the same on the raw probability (comparison, DL only)
         "fused": {},                     # (ds, fusion label) -> Series at alpha*
+        "fused_p": {},                   # (ds, fusion label) -> Series at alpha*_P (BEIR-5 only)
         "rrf": {},                       # (ds, fusion label) -> Series
         "alpha_star": {},
+        "alpha_star_p": {},
         "agree": defaultdict(dict),      # (b, pair) -> {ds: (tau, rbo, top10)}
         "pending": defaultdict(list),
         "n_cfg": 0,
@@ -361,14 +381,9 @@ def collect():
                 if kk == 100:
                     R["depth_parity"].append(float((s.reindex(pq.index) - pq).abs().max()))
 
-        # (b) fusion
-        if ds not in DL and not R["alpha_star"]:
-            for lab, *_ in FUSION_ROWS:
-                per = R["alpha_means"].get(lab, {})
-                if all(d in per for d in DL):
-                    obj = [np.mean([per[d][a] for d in DL]) for a in ALPHAS]
-                    R["alpha_star"][lab] = float(ALPHAS[int(np.argmax(obj))])
-            R["alpha_star"]["_done"] = True
+        # (b) fusion: alpha* is fixed on DL19+20 before any other set is fused (DL comes first in `datasets`)
+        if ds not in DL and "_done" not in R["alpha_star"]:
+            tune_alpha(R)
         for lab, system, phrasing, alpha_of in FUSION_ROWS + (FUSION_EXT_TASK if ds not in REPRO else []):
             k = key(system, phrasing, ds)
             if k not in cfgs:
@@ -378,12 +393,16 @@ def collect():
                 continue
             if ds in DL:
                 for a in ALPHAS:
-                    s = ndcg(ds, ranked_run(pq.index, data, interp(a)), qrels)
-                    R["alpha_means"][lab].setdefault(ds, {})[float(a)] = float(s.mean())
+                    for kind, mk in (("z", "alpha_means"), ("P", "alpha_means_p")):
+                        s = ndcg(ds, ranked_run(pq.index, data, interp(a, system, kind)), qrels)
+                        R[mk][lab].setdefault(ds, {})[float(a)] = float(s.mean())
             else:
                 a = R["alpha_star"].get(alpha_of)
                 if a is not None:
-                    R["fused"][(ds, lab)] = ndcg(ds, ranked_run(pq.index, data, interp(a)), qrels)
+                    R["fused"][(ds, lab)] = ndcg(ds, ranked_run(pq.index, data, interp(a, system, "z")), qrels)
+                ap = R["alpha_star_p"].get(alpha_of)
+                if ap is not None and ds in BEIR5:
+                    R["fused_p"][(ds, lab)] = ndcg(ds, ranked_run(pq.index, data, interp(ap, system, "P")), qrels)
             R["rrf"][(ds, lab)] = ndcg(ds, ranked_run(pq.index, data, rrf), qrels)
 
         # (c) agreement within each triplet and with BM25
@@ -404,14 +423,21 @@ def collect():
                     R["agree"][(b, f"{x} ↔ {y}")][ds] = tuple(float(np.nanmean(v)) for v in zip(*vals))
         log(f"{ds}: {len(cfgs)} configurations, {time.time() - t0:.0f}s")
     # alpha* if only DL sets exist
-    if not R["alpha_star"]:
-        for lab, *_ in FUSION_ROWS:
-            per = R["alpha_means"].get(lab, {})
-            if all(d in per for d in DL):
-                obj = [np.mean([per[d][a] for d in DL]) for a in ALPHAS]
-                R["alpha_star"][lab] = float(ALPHAS[int(np.argmax(obj))])
+    if "_done" not in R["alpha_star"]:
+        tune_alpha(R)
     R["alpha_star"].pop("_done", None)
     return R
+
+
+def tune_alpha(R):
+    """alpha* per fusion row from DL19+20 only (mean nDCG@10 over the grid; the lowest alpha among ties)."""
+    for mk, sk in (("alpha_means", "alpha_star"), ("alpha_means_p", "alpha_star_p")):
+        for lab, *_ in FUSION_ROWS:
+            per = R[mk].get(lab, {})
+            if all(d in per for d in DL):
+                obj = [np.mean([per[d][a] for d in DL]) for a in ALPHAS]
+                R[sk][lab] = float(ALPHAS[int(np.argmax(obj))])
+    R["alpha_star"]["_done"] = True
 
 
 # ----------------------------------------------------------------------------------------------- (a) tables
@@ -472,24 +498,28 @@ def depth_tables(R):
 # ----------------------------------------------------------------------------------------------- (b) tables
 def fusion_tables(R):
     lines = ["## (b) Fusion with BM25", "",
-             "*fused*: α·P(model) + (1 − α)·min-max(BM25 score) per query, α (weight on the model) tuned on the mean "
-             "of DL19 and DL20 over α ∈ {0, 0.05, …, 1} and applied unchanged to the other sets (DL19+20 values are "
-             "therefore in-sample). *RRF*: 1/(60 + rank_BM25) + 1/(60 + rank_model), no parameter. *sig.*: paired "
-             "t-test per set, Holm over the 5 BEIR / 9 extension sets: sets where fused is significantly better / "
-             "worse than the model alone and than BM25. nDCG@10 ×100. At α = 1 the fused ranking orders by P(yes) "
-             "with BM25 tie-breaks, which can differ by ~0.1 from the stored logit ranking (*alone*) where "
-             "P(yes) saturates.", ""]
+             "*fused*: α·minmax(z) + (1 − α)·minmax(BM25 score), both min-max normalised per query, z = the model's "
+             "log-odds (the stored logit for Qwen3-Reranker and the untuned models, logit(P) for Kev), α (weight on "
+             "the model) tuned on the mean of DL19 and DL20 over α ∈ {0, 0.05, …, 1} and applied unchanged to the "
+             "other sets (DL19+20 values are therefore in-sample). *RRF*: 1/(60 + rank_BM25) + 1/(60 + rank_model), "
+             "no parameter. *sig.*: paired t-test per set, Holm over the 5 BEIR / 9 extension sets: sets where fused "
+             "is significantly better / worse than the model alone and than BM25. *fused on P*: the same interpolation "
+             "with the raw probability α·P + (1 − α)·minmax(BM25) (its own α*, also tuned on DL19+20); where P "
+             "saturates near 1 (untuned Qwen3) it carries almost no ranking signal next to BM25, so that variant "
+             "falls back to BM25 or to the model alone. nDCG@10 ×100.", ""]
     summary = {}
     bm_dl = set_mean({d: float(R["bm25"][d].mean()) for d in DL if d in R["bm25"]}, DL)[0]
     bm_b = set_mean({d: float(R["bm25"][d].mean()) for d in BEIR5 if d in R["bm25"]}, BEIR5)[0]
     lines += [f"**Reproduction sets** (BM25: DL19+20 {fmt(bm_dl)}, BEIR-5 {fmt(bm_b)})", "",
               "| System | α* | DL alone | DL fused | BEIR-5 alone | BEIR-5 fused | BEIR-5 RRF | fused vs alone (+/−) "
-              "| fused vs BM25 (+/−) |", "|---|---|---|---|---|---|---|---|---|"]
+              "| fused vs BM25 (+/−) | α* on P | BEIR-5 fused on P |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     for lab, system, phrasing, _ in FUSION_ROWS:
         a = R["alpha_star"].get(lab)
         if a is None:
-            lines.append(f"| {lab} | pending |||||||| ")
+            lines.append(f"| {lab} | pending |||||||||| ")
             continue
+        ap = R["alpha_star_p"].get(lab)
+        fp, nfp = set_mean({d: float(R["fused_p"][(d, lab)].mean()) for d in BEIR5 if (d, lab) in R["fused_p"]}, BEIR5)
         alone = {d: R["alone"][(d, key(system, phrasing, d))] for d in REPRO if (d, key(system, phrasing, d)) in R["alone"]}
         fused = {d: R["fused"][(d, lab)] for d in BEIR5 if (d, lab) in R["fused"]}
         rr = {d: R["rrf"][(d, lab)] for d in BEIR5 if (d, lab) in R["rrf"]}
@@ -501,10 +531,10 @@ def fusion_tables(R):
         s1 = sig_count(fused, alone, BEIR5)
         s2 = sig_count(fused, R["bm25"], BEIR5)
         summary[("repro", lab)] = dict(alpha=a, dl_alone=dl_alone, dl_fused=dl_fused, alone=b_alone, fused=b_fused,
-                                       rrf=b_rrf, sig_alone=s1, sig_bm25=s2)
+                                       rrf=b_rrf, sig_alone=s1, sig_bm25=s2, alpha_p=ap, fused_p=fp)
         lines.append(f"| {lab} | {a:.2f} | {fmt(dl_alone)} | {fmt(dl_fused)} | {cell(b_alone, na, 5)} | "
                      f"{cell(b_fused, nf, 5)} | {cell(b_rrf, nr, 5)} | {s1[0]}/{s1[1]} of {s1[2]} | "
-                     f"{s2[0]}/{s2[1]} of {s2[2]} |")
+                     f"{s2[0]}/{s2[1]} of {s2[2]} | {fmt(ap, 2, 1)} | {cell(fp, nfp, 5)} |")
     bm_e = ext_mean({d: float(R["bm25"][d].mean()) for d in EXT8 + CQA if d in R["bm25"]})[0]
     lines += ["", f"**Extension sets** (9-set means, CQADupStack forums averaged first; BM25 {fmt(bm_e)}; "
               "task rows use the α* of the paper-question row)", "",
@@ -537,7 +567,7 @@ def fusion_tables(R):
         lines.append(f"| {shown} | {fmt(a, 2, 1)} | {fmt(m_alone)} | {cell(m_fused, nf, 9)} | {cell(m_rrf, nr, 9)} | "
                      f"{s1[0]}/{s1[1]} of {s1[2]} | {s2[0]}/{s2[1]} of {s2[2]} |")
     # alpha curves on DL (compact)
-    lines += ["", "α curve on DL19+20 (mean nDCG@10 ×100; α = 0 is BM25, α = 1 the model's probability alone):", "",
+    lines += ["", "α curve on DL19+20 (mean nDCG@10 ×100, min-max z fusion; α = 0 is BM25, α = 1 the model alone):", "",
               "| System | " + " | ".join(f"{a:.1f}" for a in ALPHAS[::4]) + " |", "|---" * (len(ALPHAS[::4]) + 1) + "|"]
     for lab, *_ in FUSION_ROWS:
         per = R["alpha_means"].get(lab, {})
@@ -868,20 +898,26 @@ def findings(depth, bm, fus, agr, agree_per_set, cost, boot, gaps, hw_set_max):
         rescued = [lab for lab in small if g(lab)["fused"] > bm["beir5"] + 0.005]
         ext_small = [fus.get(("ext", lab + ", answer q.")) for lab in small]
         s = ("**Fusion, decision models.** " + (
-            "Fusion does not rescue the 0.6B models; it hands the ranking back to BM25" if not rescued else
-            "Fusion lifts " + ", ".join(SHORT[x] for x in rescued) + " above BM25")
+            "On BEIR-5, fusion does not lift the 0.6B models more than 0.5 points above BM25" if not rescued else
+            "On BEIR-5, fusion lifts " + ", ".join(SHORT[x] for x in rescued) + " more than 0.5 points above BM25")
             + ": α* = " + "/".join(f"{g(lab)['alpha']:.2f}" for lab in small) + " ("
             + "/".join(SHORT[lab] for lab in small) + "), BEIR-5 fused " + "/".join(x100(g(lab)["fused"]) for lab in small)
-            + f" vs BM25 {x100(bm['beir5'])}")
+            + f" vs BM25 {x100(bm['beir5'])} (DL19+20, in-sample: "
+            + "/".join(x100(g(lab)["dl_fused"]) for lab in small) + f" vs {x100(bm['dl'])})")
         if all(v is not None for v in ext_small[:2]):
             s += ", extension " + "/".join(x100(v["fused"]) for v in ext_small[:2]) + f" vs {x100(bm['ext'])}"
-        k8, j8, q8 = g("Kev-8B isolated"), g("Kev-8B joint"), g("Qwen3-Reranker-8B")
+        k8, j8, q8, u8 = g("Kev-8B isolated"), g("Kev-8B joint"), g("Qwen3-Reranker-8B"), g("Qwen3-8B (untuned)")
         s += (f". At 8B it helps Kev: Kev-8B iso {x100(k8['alone'])} → {x100(k8['fused'])} on BEIR-5 (α* = "
               f"{k8['alpha']:.2f}; significantly better than alone on {k8['sig_alone'][0]}/{k8['sig_alone'][2]} sets)")
         if j8:
             s += (f", Kev-8B joint {x100(j8['alone'])} → {x100(j8['fused'])}"
                   + (f" (still below BM25, significantly on {j8['sig_bm25'][1]}/{j8['sig_bm25'][2]})"
                      if j8["fused"] < bm["beir5"] else ""))
+        if u8:
+            s += (f"; it helps the untuned Qwen3-8B too ({x100(u8['alone'])} → {x100(u8['fused'])}, α* = "
+                  f"{u8['alpha']:.2f}), so after fusion Kev-8B iso − untuned Qwen3-8B is "
+                  f"{100 * (k8['fused'] - u8['fused']):+.1f} points on BEIR-5 (alone: "
+                  f"{100 * (k8['alone'] - u8['alone']):+.1f})")
         s += (f"; fused Kev-8B iso stays {x100(q8['alone'] - k8['fused'])} points below Qwen3-Reranker-8B alone "
               f"({x100(q8['alone'])})." if k8["fused"] < q8["alone"] else ".")
         f.append(s)
@@ -898,10 +934,16 @@ def findings(depth, bm, fus, agr, agree_per_set, cost, boot, gaps, hw_set_max):
         s += (f"; RRF {'hurts' if r8['rrf'] < r8['alone'] else 'helps'} them (QR-8B {x100(r8['alone'])} → "
               f"{x100(r8['rrf'])} on BEIR-5" + (f", {x100(e8['alone'])} → {x100(e8['rrf'])} on the extension" if e8
                                                 else "") + ")")
-        if u8 and u8["rrf"] > u8["alone"]:
-            s += (f". RRF does help the untuned Qwen3-8B, whose DL-tuned α* = {u8['alpha']:.2f} does not transfer: "
-                  f"{x100(u8['alone'])} → {x100(u8['rrf'])} on BEIR-5"
-                  + (f", {x100(eu8['alone'])} → {x100(eu8['rrf'])} on the extension" if eu8 else ""))
+        if u8:
+            s += (f". For the untuned Qwen3-8B, interpolation and RRF both help: BEIR-5 {x100(u8['alone'])} → "
+                  f"{x100(u8['fused'])} fused / {x100(u8['rrf'])} RRF"
+                  + (f", extension {x100(eu8['alone'])} → {x100(eu8['fused'])} / {x100(eu8['rrf'])}" if eu8 else ""))
+        u6 = g("Qwen3-0.6B (untuned)")
+        if u8 and u6 and u8.get("fused_p") == u8.get("fused_p") and u6.get("fused_p") == u6.get("fused_p"):
+            s += (f". Interpolating the raw P(yes) instead of its min-max log-odds fails where P saturates: α*_P = "
+                  f"{u8['alpha_p']:.2f} / {u6['alpha_p']:.2f} (Qwen3-8B / Qwen3-0.6B) and BEIR-5 "
+                  f"{x100(u8['fused_p'])} / {x100(u6['fused_p'])}, i.e. the model alone or BM25 "
+                  f"({x100(u8['alone'])} / {x100(bm['beir5'])})")
         f.append(s + ".")
     # (c) agreement
     x, y, z = agr.get(("8b", "untuned ↔ Kev iso")), agr.get(("8b", "Kev iso ↔ reranker")), agr.get(("8b", "untuned ↔ reranker"))
@@ -972,7 +1014,9 @@ def main():
     ld, cost = cost_table(R, a.fig)
     le, boot, gaps, hw_max = bootstrap_tables(R, a.boot)
     bm_b = set_mean({d: float(R["bm25"][d].mean()) for d in BEIR5 if d in R["bm25"]}, BEIR5)[0]
-    lf = findings(depth, {"repro": bm7, "beir5": bm_b, "ext": bme}, fus, agr, R["agree"], cost, boot, gaps, hw_max)
+    bm_dl = set_mean({d: float(R["bm25"][d].mean()) for d in DL if d in R["bm25"]}, DL)[0]
+    lf = findings(depth, {"repro": bm7, "beir5": bm_b, "ext": bme, "dl": bm_dl}, fus, agr, R["agree"], cost, boot,
+                  gaps, hw_max)
     pend = []
     for lab, system, phrasing in EXT_ROWS:
         miss = [d for d in EXT8 + CQA if (d, key(system, phrasing, d)) not in R["alone"]]

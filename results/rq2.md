@@ -39,12 +39,12 @@ Computed with the authors' `cdm.cutoff.cutoff_analysis` (relevant = grade ≥ 2,
 | Qwen3-8B (untuned) | answer | 46.4 (46.4) | 2.6 (2.6) | 22.7 (22.7) | 8.7 (8.7) | 0.994 (0.994) | 0.000 psg (count_MAE) |
 | Qwen3-8B (untuned) | S1Rank | 39.1 (39.1) | 4.6 (4.6) | 42.4 (42.4) | 20.6 (20.6) | 0.999 (0.999) | 0.000 psg (count_MAE_full) |
 | Kev-8B joint | answer | 38.4 (38.4) | 1.6 (1.6) | 11.8 (11.8) | 8.2 (8.2) | 0.317 (0.317) | 0.000 pts (topk_F1@20) |
-| Kev-8B joint | S1Rank | pending | pending | pending | pending | | |
+| Kev-8B joint | S1Rank | 41.4 (41.4) | 3.2 (3.2) | 26.7 (26.7) | 12.7 (12.7) | 0.679 (0.679) | 0.000 psg (count_MAE_full) |
 | Kev-8B isolated | answer | 52.0 (52.0) | 1.1 (1.1) | 19.0 (19.0) | 8.3 (8.3) | 0.599 (0.599) | 0.000 psg (count_MAE_full) |
 | Kev-8B isolated | S1Rank | 44.7 (44.7) | 8.1 (8.1) | 30.2 (30.2) | 14.1 (14.1) | 0.921 (0.921) | 0.000 psg (count_MAE_full) |
 | Qwen3-Reranker-8B | instr. | 54.4 (54.4) | 5.8 (5.8) | 23.7 (23.7) | 9.9 (9.9) | 0.783 (0.783) | 0.000 psg (count_MAE_full) |
 
-Over the 27 matched (system, question, collection) cells, the largest differences of the Table 3 statistics are: F1@.5 0.014 pts, Regret 0.065 pts, |S| 0.047 passages, Count 0.008 passages. The largest difference of any statistic is 2.326 (cut_F1@0.7, Kev-0.6B joint answer DL19).
+Over the 28 matched (system, question, collection) cells, the largest differences of the Table 3 statistics are: F1@.5 0.014 pts, Regret 0.065 pts, |S| 0.047 passages, Count 0.008 passages. The largest difference of any statistic is 2.326 (cut_F1@0.7, Kev-0.6B joint answer DL19; = 1/43, one query changes its set at that cutoff).
 
 ## 2. Calibration by relevance grade: does it follow the grade the question names?
 
@@ -83,7 +83,7 @@ Judged pairs only (cdm.evaluation.calibration, 15 bins). The paper scores every 
 | Qwen3-8B (untuned) | answer | 0.358 | 0.447 | 0.214 | 0.245 | 0.222 | 0.222 | 0.251 | 0.222 | 57.1 | 46.4 | 9.4 | 8.7 | ≥2 |
 | Qwen3-8B (untuned) | S1Rank | 0.602 | 0.447 | 0.214 | 0.265 | 0.401 | 0.401 | 0.266 | 0.396 | 57.5 | 39.1 | 11.1 | 20.6 | ≥1 |
 | Kev-8B joint | answer | 0.238 | 0.447 | 0.214 | 0.223 | 0.116 | 0.116 | 0.272 | 0.174 | 34.3 | 38.4 | 14.3 | 8.2 | ≥2 |
-| Kev-8B joint | S1Rank | pending | | | | | | | | | | | | |
+| Kev-8B joint | S1Rank | 0.422 | 0.447 | 0.214 | 0.134 | 0.219 | 0.219 | 0.226 | 0.226 | 47.4 | 41.4 | 10.4 | 12.7 | ≥1 |
 | Kev-8B isolated | answer | 0.330 | 0.447 | 0.214 | 0.165 | 0.127 | 0.127 | 0.205 | 0.166 | 54.4 | 52.0 | 10.1 | 8.3 | ≥2 |
 | Kev-8B isolated | S1Rank | 0.475 | 0.447 | 0.214 | 0.123 | 0.261 | 0.261 | 0.191 | 0.240 | 59.8 | 44.7 | 8.3 | 14.1 | ≥1 |
 | Qwen3-Reranker-8B | instr. | 0.397 | 0.447 | 0.214 | 0.117 | 0.189 | 0.188 | 0.183 | 0.177 | 64.3 | 54.4 | 8.7 | 9.9 | ≥1 |
@@ -93,11 +93,11 @@ Judged pairs only (cdm.evaluation.calibration, 15 bins). The paper scores every 
 | Model | ECE answer@≥2 | ECE S1Rank@≥2 | ECE S1Rank@≥1 | Δ (S1R@≥1 − ans@≥2) [95% CI] | Count answer@≥2 | Count S1Rank@≥2 | Count S1Rank@≥1 |
 |---|---|---|---|---|---|---|---|
 | Qwen3-0.6B (untuned) | 0.705 | 0.705 | 0.473 | -0.233 [-0.273, -0.194] | 37.2 | 37.2 | 24.9 |
-| Kev-0.6B joint | 0.463 | 0.540 | 0.308 | -0.156 [-0.199, -0.112] | 25.0 | 28.8 | 17.7 |
-| Kev-0.6B isolated | 0.462 | 0.537 | 0.315 | -0.147 [-0.187, -0.104] | 24.9 | 28.5 | 17.2 |
-| Qwen3-8B (untuned) | 0.226 | 0.368 | 0.239 | +0.013 [-0.019, +0.045] | 9.5 | 18.6 | 9.9 |
-| Kev-8B joint | pending | pending | pending | pending | | | |
-| Kev-8B isolated | 0.123 | 0.251 | 0.112 | -0.011 [-0.043, +0.021] | 8.1 | 13.7 | 7.5 |
+| Kev-0.6B joint | 0.463 | 0.540 | 0.308 | -0.156 [-0.196, -0.110] | 25.0 | 28.8 | 17.7 |
+| Kev-0.6B isolated | 0.462 | 0.537 | 0.315 | -0.147 [-0.188, -0.104] | 24.9 | 28.5 | 17.2 |
+| Qwen3-8B (untuned) | 0.226 | 0.368 | 0.239 | +0.013 [-0.019, +0.046] | 9.5 | 18.6 | 9.9 |
+| Kev-8B joint | 0.109 | 0.200 | 0.125 | +0.015 [-0.013, +0.044] | 8.6 | 12.2 | 9.7 |
+| Kev-8B isolated | 0.123 | 0.251 | 0.112 | -0.011 [-0.039, +0.022] | 8.1 | 13.7 | 7.5 |
 
 ## 3. RQ1 significance tests: our paired t vs the paper's (answer question, 7 collections)
 
@@ -116,10 +116,9 @@ Judged pairs only (cdm.evaluation.calibration, 15 bins). The paper scores every 
 
 ## Findings
 
-- The fixed-cutoff statistics reproduce: over 27 (system, question, collection) cells on DL19/DL20 the Table 3 statistics differ from the paper's job=cutoff rows by at most F1@.5 0.014 pts, Regret 0.065 pts, |S| 0.047 and Count 0.008 passages; the largest difference of any stored statistic is 2.326 (cut_F1@0.7, Kev-0.6B joint answer DL19).
+- The fixed-cutoff statistics reproduce: over 28 (system, question, collection) cells on DL19/DL20 the Table 3 statistics differ from the paper's job=cutoff rows by at most F1@.5 0.014 pts, Regret 0.065 pts, |S| 0.047 and Count 0.008 passages; the largest difference of any stored statistic is 2.326 (cut_F1@0.7, Kev-0.6B joint answer DL19; = 1/43, one query changes its set at that cutoff).
 - 8B, DL19/20 mean: F1@.5 Qwen3-Reranker-8B 57.9 vs Kev-8B isolated 53.9 / joint 39.5 vs untuned 49.2; Regret 5.1 vs 0.8 / 2.6; Count MAE 10.0 vs 8.1 / 8.6. The reranker keeps the better set at 0.5; the Kevs are closer to their best cutoff and count better.
-- Calibration follows the grade the question names for the 8B models: in 11 of 11 8B (model, question, collection) cells the answer question has its lower ECE at ≥ 2 and the S1Rank question at ≥ 1. Kev-8B isolated (DL19/20 mean): ECE answer@≥2 0.123, S1Rank@≥2 0.251 (the paper's Table 4 comparison, about 2x worse), S1Rank@≥1 0.112; Δ(S1Rank@≥1 − answer@≥2) = -0.011 [-0.043, +0.021]. Its mean P is 0.398 with the answer question and 0.544 with S1Rank's, against base rates of 0.295 (≥ 2) and 0.527 (≥ 1). Untuned Qwen3-8B: 0.226 / 0.368 / 0.239, Δ = +0.013 [-0.019, +0.045].
-- The 0.6B models say yes to most pairs (mean P 0.72-1.00), so every one of them, with either question, has the lower ECE at ≥ 1 (6 of 12 cells follow the named grade, i.e. only the S1Rank rows): the higher base rate absorbs over-confidence, which is not evidence of grade-following. Kev-0.6B isolated: answer@≥2 0.462, S1Rank@≥2 0.537, S1Rank@≥1 0.315.
+- Calibration follows the grade the question names for the 8B models: in 12 of 12 8B (model, question, collection) cells the answer question has its lower ECE at ≥ 2 and the S1Rank question at ≥ 1. Kev-8B isolated (DL19/20 mean): ECE answer@≥2 0.123, S1Rank@≥2 0.251 (the paper's Table 4 comparison, about 2x worse), S1Rank@≥1 0.112; Δ(S1Rank@≥1 − answer@≥2) = -0.011 [-0.039, +0.022]. Its mean P is 0.398 with the answer question and 0.544 with S1Rank's, against base rates of 0.295 (≥ 2) and 0.527 (≥ 1). Untuned Qwen3-8B: 0.226 / 0.368 / 0.239, Δ = +0.013 [-0.019, +0.046].
+- The 0.6B models say yes to most pairs (mean P 0.72-1.00); 12 of 12 of their (model, question, collection) cells have the lower ECE at ≥ 1 whatever the question, so 6 of 12 follow the named grade only because the higher base rate absorbs over-confidence. Kev-0.6B isolated: answer@≥2 0.462, S1Rank@≥2 0.537, S1Rank@≥1 0.315.
 - Significance: 42 paired t-tests (∗/†/‡, answer question, 7 collections) match the paper's t within 0.149; the p < 0.05 call differs in 0.
-- Pending (no merged perquery.csv yet): Kev-8B joint S1Rank (DL20).
 

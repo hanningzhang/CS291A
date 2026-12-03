@@ -179,6 +179,98 @@ def fig3(ours, out):
     plt.close(fig)
 
 
+REPRO10 = ["dl19", "dl20", "dl21", "dl22", "dl23", "trec-covid", "nfcorpus", "scifact", "touche", "dbpedia"]
+
+
+def avg10(df, system, ph):
+    vs = [val(df, system, ph, d) for d in REPRO10]
+    return sum(vs) / len(vs) if all(v == v for v in vs) else float("nan")
+
+
+def fig5(paper, ours, out):
+    """Paper Table 1 across five backbones: untuned / best decision fine-tune / reranker fine-tune (Avg over 10)."""
+    bb = [("Qwen3-0.6B", "qwen3-0.6b-prompted-answer", [("kev-0.6b-joint", "answer"), ("kev-0.6b-isolated", "answer")],
+           "qwen3-reranker-0.6b"),
+          ("Qwen3.5-0.8B", "qwen3.5-0.8b-prompted-answer", [("kev-0.8b-joint", "answer"), ("kev-0.8b-isolated", "answer")],
+           "prism-0.8b"),
+          ("Qwen3.5-4B", "qwen3.5-4b-prompted-answer", [("kev-4b-joint", "answer"), ("kev-4b-isolated", "answer")],
+           "prism-4b"),
+          ("Qwen3-8B", "qwen3-8b-prompted-answer", [("kev-8b-joint", "answer"), ("kev-8b-isolated", "answer")],
+           "qwen3-reranker-8b"),
+          ("Qwen3.5-9B", "qwen3.5-9b-prompted-answer", [("kev-9b-joint", "answer"), ("kev-9b-isolated", "answer"),
+           ("clef-flash-joint", "answer"), ("clef-flash-isolated", "answer")], "prism-9b")]
+    roles = [("untuned", "Untuned (asked zero-shot)"), ("kev-isolated", "Best decision fine-tune (Kev / Clef)"),
+             ("reranker", "Reranker fine-tune (Qwen3-Reranker / Prism)")]
+    fig, ax = plt.subplots(figsize=(8.4, 4.2), dpi=200)
+    w = 0.26
+    for gi, (name, un, dec, rr) in enumerate(bb):
+        best_o = max([avg10(ours, s, p) for s, p in dec if avg10(ours, s, p) == avg10(ours, s, p)], default=float("nan"))
+        best_p = max([avg10(paper, s, p) for s, p in dec if avg10(paper, s, p) == avg10(paper, s, p)], default=float("nan"))
+        vals = [(avg10(ours, un, "none"), avg10(paper, un, "none")), (best_o, best_p),
+                (avg10(ours, rr, "none"), avg10(paper, rr, "none"))]
+        for ri, ((role, _), (o, pv)) in enumerate(zip(roles, vals)):
+            x = gi + (ri - 1) * (w + 0.02)
+            if o == o:
+                ax.bar(x, o, width=w, color=ROLE[role], edgecolor="white", linewidth=1.0, zorder=3)
+                ax.text(x, o + 1.0, f"{o:.1f}", ha="center", va="bottom", fontsize=7, color=INK)
+            else:
+                ax.text(x, 1.5, "running", ha="center", va="bottom", fontsize=6.5, color=INK2, rotation=90)
+            if pv == pv:
+                ax.plot([x - w / 2, x + w / 2], [pv, pv], color=INK, linewidth=1.4, zorder=4)
+    ax.set_xticks(range(len(bb)), [b[0] for b in bb], fontsize=8.5, color=INK2)
+    ax.set_ylabel("Mean nDCG@10 over 10 collections", color=INK2, fontsize=9)
+    ax.set_ylim(0, 72)
+    style(ax)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=ROLE[r], label=l) for r, l in roles]
+    handles.append(plt.Line2D([], [], color=INK, linewidth=1.4, label="paper (released results.csv)"))
+    ax.legend(handles=handles, frameon=False, fontsize=7.5, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.2),
+              labelcolor=INK)
+    ax.set_title("Paper Table 1 across five backbones: ours (bars) vs paper (black ticks)", color=INK, fontsize=11,
+                 loc="left", pad=40)
+    fig.tight_layout()
+    fig.savefig(os.path.join(out, "fig5_backbones.png"), bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig6(ours, out):
+    """Scale curve of untuned Qwen3 judges vs reranker fine-tunes (Avg over 10 collections)."""
+    pts = [("qwen3-0.6b-prompted-answer", 0.6), ("qwen3-1.7b-prompted-answer", 1.7), ("qwen3-4b-prompted-answer", 4.0),
+           ("qwen3-8b-prompted-answer", 8.0), ("qwen3-14b-prompted-answer", 14.0), ("qwen3-32b-prompted-answer", 32.0)]
+    xs, ys = [], []
+    for s, n in pts:
+        v = avg10(ours, s, "none")
+        if v == v:
+            xs.append(n)
+            ys.append(v)
+    fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=200)
+    ax.plot(xs, ys, color=ROLE["untuned"], linewidth=2, marker="o", markersize=7, markeredgecolor="white", zorder=3,
+            label="Untuned Qwen3 (dense)")
+    for x, y in zip(xs, ys):
+        ax.text(x, y + 1.2, f"{y:.1f}", ha="center", fontsize=7.5, color=INK)
+    moe = avg10(ours, "qwen3-30b-a3b-prompted-answer", "none")
+    if moe == moe:
+        ax.plot([3.0, 30.0], [moe, moe], color=ROLE["untuned"], linewidth=1, linestyle=":", zorder=2)
+        for x in (3.0, 30.0):
+            ax.plot(x, moe, marker="D", color=ROLE["untuned"], markersize=6, markeredgecolor="white", zorder=3)
+        ax.text(30.0, moe - 3.2, f"30B-A3B MoE {moe:.1f}\n(3B active … 30B total)", ha="center", fontsize=7, color=INK2)
+    for s, lab, c in (("qwen3-reranker-0.6b", "Qwen3-Reranker-0.6B", ROLE["reranker"]),
+                      ("qwen3-reranker-8b", "Qwen3-Reranker-8B", "#ee7fac")):
+        v = avg10(ours, s, "none")
+        if v == v:
+            ax.axhline(v, color=c, linewidth=1.5, linestyle=(0, (4, 2)), zorder=1)
+            ax.text(0.55, v + 0.8, f"{lab} {v:.1f}", fontsize=7.5, color=INK2)
+    ax.set_xscale("log")
+    ax.set_xticks([0.6, 1.7, 4, 8, 14, 32], ["0.6B", "1.7B", "4B", "8B", "14B", "32B"])
+    ax.set_xlabel("Parameters (log scale)", color=INK2, fontsize=9)
+    ax.set_ylabel("Mean nDCG@10 over 10 collections", color=INK2, fontsize=9)
+    ax.set_ylim(0, 70)
+    style(ax)
+    ax.set_title("Does scale close the gap? Untuned judges vs a 0.6B reranker", color=INK, fontsize=11, loc="left")
+    fig.tight_layout()
+    fig.savefig(os.path.join(out, "fig6_scale.png"), bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--paper", required=True)
@@ -192,6 +284,8 @@ def main():
     fig1(paper, ours, a.out)
     fig2(ours, a.out)
     fig3(ours, a.out)
+    fig5(paper, ours, a.out)
+    fig6(ours, a.out)
     print("figures ->", a.out)
 
 

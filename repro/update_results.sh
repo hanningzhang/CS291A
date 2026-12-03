@@ -12,6 +12,10 @@ $W/venv/bin/python $C/repro/make_tables.py --paper $W/decision-rerank/results/re
   --ours $W/results_ours/results.csv --out $C/results --samples "$SAMPLES" > /dev/null
 $W/venv/bin/python $C/repro/analysis.py --outputs $W/outputs --paper $W/decision-rerank/results/results.csv \
   --out $C/results/analysis.md > /dev/null
+# CPU analyses of the stored outputs (RQ2 cross-check, joint-mode anatomy, depth/fusion/agreement/cost)
+for a in rq2_check joint_anatomy extra_analyses; do
+  timeout 900 $W/venv/bin/python $C/repro/$a.py > $W/logs/analysis_$a.log 2>&1 || echo "analysis $a failed (see logs/analysis_$a.log)"
+done
 $W/venv/bin/python $C/repro/make_figures.py --paper $W/decision-rerank/results/results.csv \
   --ours $W/results_ours/results.csv --out $C/results/figures > /dev/null 2>&1
 echo "tables -> $C/results"
@@ -25,7 +29,12 @@ cal = open(f"{C}/results/calibration.md").read().strip()
 import os
 def sect(title, name):
     f = f"{C}/results/{name}.md"
-    return f"### {title}\n\n" + open(f).read().strip().replace("\n## ", "\n#### ").replace("\n# ", "\n#### ") + "\n\n" if os.path.exists(f) else ""
+    if not os.path.exists(f):
+        return ""
+    t = open(f).read().strip()
+    if t.startswith("# "):  # drop the page's own title
+        t = t.split("\n", 1)[1].strip() if "\n" in t else ""
+    return f"### {title}\n\n" + ("\n" + t).replace("\n### ", "\n##### ").replace("\n## ", "\n#### ").replace("\n# ", "\n#### ").strip() + "\n\n"
 extra = ("## 5. Further experiments (beyond the paper)\n\n"
          + sect("5.1 Task-specific wording on the paper's own BEIR sets", "wording_paper_sets")
          + sect("5.2 Question strictness ladder and paraphrases (calibration follows the grade the question names?)", "ladder")
@@ -36,7 +45,9 @@ extra = ("## 5. Further experiments (beyond the paper)\n\n"
 ana = open(f"{C}/results/analysis.md").read().strip().replace("## ", "#### ")
 figs = ("![ours vs paper](results/figures/fig1_ours_vs_paper.png)\n\n"
         "![triplets](results/figures/fig2_triplets.png)\n\n"
-        "![task questions](results/figures/fig3_task_questions.png)\n\n")
+        "![task questions](results/figures/fig3_task_questions.png)\n\n"
+        "![five backbones](results/figures/fig5_backbones.png)\n\n"
+        "![scale](results/figures/fig6_scale.png)\n\n")
 block = (figs + "### 4.1 Reproduction (TREC DL 2019–2023 + 5 BEIR sets; Avg7 = our original scope, Avg10 = the paper's Table 1 average)\n\n" + rep +
          "\n\n#### Calibration (RQ2 metrics)\n\n" + cal + "\n\n### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)\n\n" + ext +
          "\n\n### 4.3 Statistics on our per-query results\n\n" + ana +

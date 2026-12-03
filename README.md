@@ -263,21 +263,21 @@ Paper Table 4, question wording: S1Rank's question (Rel.) vs the paper's (Ans.),
 | Kev-8B joint | 38.8 / 38.8 | 38.7 / 38.7 | -0.1 / -0.1 | 0.243 / 0.243 | 0.113 / 0.113 |
 | Kev-8B isolated | 52.7 / 52.7 | 51.7 / 51.7 | -1.0 / -1.0 | 0.283 / 0.283 | 0.154 / 0.154 |
 | Qwen3.5-0.8B | 37.6 / 37.6 | 33.9 / 33.8 | -3.7 / -3.8 | 0.716 / 0.716 | 0.617 / 0.617 |
-| Kev-0.8B joint | 25.3 / pending | 27.9 / 27.9 | +2.6 / pending | 0.395 / 0.395 | 0.398 / 0.398 |
-| Kev-0.8B isolated | 36.0 / pending | 34.2 / 34.2 | -1.8 / pending | 0.357 / pending | 0.336 / 0.336 |
+| Kev-0.8B joint | 25.3 / 25.3 | 27.9 / 27.9 | +2.6 / +2.6 | 0.395 / 0.395 | 0.398 / 0.398 |
+| Kev-0.8B isolated | 36.0 / 35.9 | 34.2 / 34.2 | -1.8 / -1.7 | 0.357 / 0.357 | 0.336 / 0.336 |
 | Qwen3.5-4B | 52.7 / 52.7 | 52.4 / 52.4 | -0.3 / -0.3 | 0.296 / 0.296 | 0.181 / 0.181 |
-| Kev-4B joint | 49.8 / pending | 48.2 / 48.3 | -1.6 / pending | 0.251 / 0.251 | 0.201 / 0.201 |
-| Kev-4B isolated | 51.3 / pending | 49.9 / 49.9 | -1.4 / pending | 0.216 / 0.216 | 0.132 / 0.132 |
+| Kev-4B joint | 49.8 / 49.8 | 48.2 / 48.3 | -1.6 / -1.6 | 0.251 / 0.251 | 0.201 / 0.201 |
+| Kev-4B isolated | 51.3 / 51.3 | 49.9 / 49.9 | -1.4 / -1.5 | 0.216 / 0.216 | 0.132 / 0.132 |
 | Qwen3.5-9B | 53.7 / 53.6 | 53.1 / 53.1 | -0.6 / -0.6 | 0.283 / 0.283 | 0.165 / 0.165 |
 | Kev-9B joint | 50.2 / pending | 48.3 / 48.3 | -1.9 / pending | 0.237 / 0.237 | 0.160 / 0.160 |
-| Kev-9B isolated | 50.1 / pending | 49.9 / 49.9 | -0.2 / pending | 0.348 / 0.348 | 0.221 / 0.221 |
+| Kev-9B isolated | 50.1 / 50.1 | 49.9 / 49.9 | -0.2 / -0.1 | 0.348 / 0.348 | 0.221 / 0.221 |
 | Clef-Flash joint | 52.8 / 52.8 | 51.8 / 51.8 | -1.0 / -1.0 | 0.140 / 0.140 | 0.112 / 0.112 |
 | Clef-Flash isolated | 54.7 / 54.7 | 53.8 / 53.8 | -1.0 / -0.9 | 0.173 / 0.173 | 0.144 / 0.144 |
-| Qwen3.8-27B | 57.4 / pending | 56.4 / 56.5 | -1.0 / pending | 0.166 / 0.165 | 0.117 / 0.117 |
-| Kev-27B joint | 61.1 / pending | 60.1 / 60.1 | -1.0 / pending | 0.156 / 0.156 | 0.076 / 0.076 |
-| Kev-27B isolated | 59.8 / pending | 59.0 / 59.0 | -0.7 / pending | 0.262 / pending | 0.180 / 0.180 |
-| Clef joint | 56.1 / pending | 54.8 / 54.8 | -1.3 / pending | 0.147 / 0.146 | 0.091 / 0.093 |
-| Clef isolated | 56.4 / pending | 53.9 / 54.1 | -2.4 / pending | 0.240 / 0.240 | 0.153 / 0.154 |
+| Qwen3.8-27B | 57.4 / 57.3 | 56.4 / 56.5 | -1.0 / -0.9 | 0.166 / 0.165 | 0.117 / 0.117 |
+| Kev-27B joint | 61.1 / 61.1 | 60.1 / 60.1 | -1.0 / -1.0 | 0.156 / 0.156 | 0.076 / 0.076 |
+| Kev-27B isolated | 59.8 / pending | 59.0 / 59.0 | -0.7 / pending | 0.262 / 0.262 | 0.180 / 0.180 |
+| Clef joint | 56.1 / 56.0 | 54.8 / 54.8 | -1.3 / -1.2 | 0.147 / 0.146 | 0.091 / 0.093 |
+| Clef isolated | 56.4 / 56.2 | 53.9 / 54.1 | -2.4 / -2.1 | 0.240 / 0.240 | 0.153 / 0.154 |
 
 #### Calibration (RQ2 metrics)
 
@@ -840,7 +840,7 @@ Judged pairs only (cdm.evaluation.calibration, 15 bins). The paper scores every 
 
 ### 5.7 Rerank depth, BM25 fusion, agreement, cost
 
-Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 14:03 UTC; 986 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
+Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 14:31 UTC; 1030 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
 
 #### (a) Rerank depth
 
@@ -882,7 +882,7 @@ nDCG@10 ×100 when only the BM25 top-k is reranked by the stored score and the r
 | Qwen3-Reranker-8B, web instr. | 47.9 | 53.0 | 55.4 | 57.4 | 59.4 | 100 | +0.0 | 1/9 |
 | Qwen3-Reranker-8B, task instr. | 49.4 | 55.2 | 57.9 | 60.2 | 62.8 | 100 | +0.0 | 0/9 |
 
-Parity check: k = 100 reproduces the stored perquery.csv for all 986 configurations (max |Δ nDCG@10| = 1.1e-16).
+Parity check: k = 100 reproduces the stored perquery.csv for all 1030 configurations (max |Δ nDCG@10| = 1.1e-16).
 
 #### (b) Fusion with BM25
 
@@ -1189,3 +1189,4 @@ repro/update_results.sh
 | 2026-12-03 13:37 | Independent review of the README and slide draft (2 verifier agents, 199 claims checked): 29 issues fixed — over-generalisations (windows of 2–5 only beat isolated on DL19/20; calibration-follows-the-question only for Kev-8B isolated and untuned Qwen3-8B; S1Rank ablation only for Qwen3-0.6B/8B; task questions only for the Qwen3 systems), precise statistics wording (188/190 = all paper's-question tests of the systems we reran; ECE ≤ 0.001 except Clef 27B), unrounded deltas, System Two at the 512-token budget, scale revisions pinned (Qwen3-4B/14B/32B), the Pyserini in-place change shipped as `repro/pyserini_jvm.patch`, and a complete rerun section. |
 | 2026-12-03 13:38 | Paper Table 4 (question wording) now a table of its own: the 6 Qwen3 rows equal the paper on Avg Rel./Ans., Δ and ECE Rel./Ans. Launched the S1Rank-question runs for all other backbones (Qwen3.5 untuned / Kev-0.8B/4B/9B / Clef-Flash, Qwen3.8-27B / Kev-27B / Clef) to complete Table 4. |
 | 2026-12-03 14:03 | Checkpoint: Table 4 completion runs (S1Rank question for the Qwen3.5 / 27B backbones) and Kev-9B isolated on the extension running; tables regenerated. |
+| 2026-12-03 14:32 | Paper Table 4 nearly complete for all backbones: 20 of 22 rows done, every 10-collection average with S1Rank's and the paper's question and their difference within ±0.3 of the paper (Clef 27B isolated the largest gap). Remaining: Kev-9B joint and Kev-27B isolated with the S1Rank question; Kev-9B isolated on the extension. |

@@ -253,6 +253,35 @@ def wording_paper_sets(ours: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+def graded(ours: pd.DataFrame) -> str:
+    """Binary yes/no (paper) vs graded 0-3 readout (expected grade) on the 10 collections."""
+    def ece(system, phrasing):
+        vals = []
+        for d in ("dl19", "dl20", "dl21", "dl22", "dl23"):
+            m = (ours.job == "rerank") & (ours.system == system) & (ours.dataset == d) & (ours.phrasing == phrasing)
+            m &= ours.subset == ""
+            r = ours[m]
+            if len(r) and r.iloc[-1].get("ECE", "") not in ("", None):
+                vals.append(float(r.iloc[-1]["ECE"]))
+        return sum(vals) / len(vals) if vals else float("nan")
+
+    rows = [("Qwen3-0.6B (untuned)", ("qwen3-0.6b-prompted-answer", "none"), ("qwen3-0.6b-prompted-graded", "none")),
+            ("Qwen3-8B (untuned)", ("qwen3-8b-prompted-answer", "none"), ("qwen3-8b-prompted-graded", "none")),
+            ("Kev-0.6B isolated", ("kev-0.6b-isolated", "answer"), ("kev-0.6b-isolated-score", "grade")),
+            ("Kev-8B isolated", ("kev-8b-isolated", "answer"), ("kev-8b-isolated-score", "grade"))]
+    lines = ["| System | readout | " + " | ".join(REPRO_LABEL[d] for d in REPRO) + " | Avg10 | ECE DL19-23 (P(grade ≥ 2)) |",
+             "|" + "---|" * (len(REPRO) + 4)]
+    for label, a, b in rows:
+        for tag, (sys_, ph) in (("yes/no (paper)", a), ("graded 0-3", b)):
+            v = {d: lookup(ours, sys_, ph, d) for d in REPRO}
+            if all(x != x for x in v.values()):
+                continue
+            e = ece(sys_, ph)
+            lines.append(f"| {label} | {tag} | " + " | ".join(fmt(v[d]) for d in REPRO) +
+                         f" | {fmt(_mean(list(v.values())))} | {'–' if e != e else f'{e:.3f}'} |")
+    return "\n".join(lines)
+
+
 def cqa_mean(df: pd.DataFrame, system: str, phrasing: str, subset_of) -> float:
     vals = [lookup(df, system, phrasing, f"cqadupstack-{f}", subset_of(f"cqadupstack-{f}"))
             for f in ("android", "english", "gaming", "gis", "mathematica", "physics", "programmers", "stats",
@@ -316,6 +345,10 @@ def main() -> None:
         f.write("Task-specific wording on the paper's own BEIR sets (nDCG@10 ×100, all queries): Qwen3-Reranker with "
                 "each dataset's MTEB instruction; untuned/Kev with the evidence question on SciFact (claims).\n\n"
                 + wording_paper_sets(ours) + "\n")
+    with open(os.path.join(args.out, "graded.md"), "w") as f:
+        f.write("Binary yes/no vs graded 0-3 relevance (nDCG@10 ×100). Untuned models read the logits of the digits "
+                "0-3 after a prompt with the TREC DL grade definitions; Kev answers a Score question with the same four "
+                "levels. Ranking by the expected grade; P(relevant) = P(grade ≥ 2) on TREC DL.\n\n" + graded(ours) + "\n")
     with open(os.path.join(args.out, "extension.md"), "w") as f:
         f.write("nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).\n\n"
                 + extension(ours, samples) + "\n")

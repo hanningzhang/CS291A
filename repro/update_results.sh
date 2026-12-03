@@ -39,9 +39,10 @@ extra = ("## 5. Further experiments (beyond the paper)\n\n"
          + sect("5.1 Task-specific wording on the paper's own BEIR sets", "wording_paper_sets")
          + sect("5.2 Question strictness ladder and paraphrases (calibration follows the grade the question names?)", "ladder")
          + sect("5.3 Does scale close the gap? Untuned Qwen3 judges from 0.6B to 32B", "scale")
-         + sect("5.4 Why does joint mode collapse? (window sweep, order, position, lag)", "joint_anatomy")
-         + sect("5.5 The paper's RQ2 statistics (fixed cutoff, count) and calibration by grade", "rq2")
-         + sect("5.6 Rerank depth, BM25 fusion, agreement, cost", "extra_analyses"))
+         + sect("5.4 Graded 0-3 relevance instead of yes/no", "graded")
+         + sect("5.5 Why does joint mode collapse? (window sweep, order, position, lag)", "joint_anatomy")
+         + sect("5.6 The paper's RQ2 statistics (fixed cutoff, count) and calibration by grade", "rq2")
+         + sect("5.7 Rerank depth, BM25 fusion, agreement, cost", "extra_analyses"))
 ana = open(f"{C}/results/analysis.md").read().strip().replace("## ", "#### ")
 figs = ("![ours vs paper](results/figures/fig1_ours_vs_paper.png)\n\n"
         "![triplets](results/figures/fig2_triplets.png)\n\n"

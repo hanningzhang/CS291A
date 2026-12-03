@@ -165,10 +165,10 @@ index 5e7bfe0..de41c76 100644
      }
      return results, {q: qrels[q] for q in qids}, params
 diff --git a/src/cdm/phrasings.py b/src/cdm/phrasings.py
-index cd66bbe..9b12c9c 100644
+index cd66bbe..6ccc076 100644
 --- a/src/cdm/phrasings.py
 +++ b/src/cdm/phrasings.py
-@@ -40,9 +40,45 @@ PHRASINGS: Dict[str, Phrasing] = {
+@@ -40,9 +40,66 @@ PHRASINGS: Dict[str, Phrasing] = {
          # matches the relevance grade we score (>= 2 on TREC DL); S1Rank's wording also admits partially relevant
          # passages. Fixed in advance but not chosen on msmarco-dev (the paper states this exception).
          Phrasing("answer", "Does document `{doc}` answer the `query`?", frozen=True),
@@ -188,9 +188,30 @@ index cd66bbe..9b12c9c 100644
 +        Phrasing("exact", "Is document `{doc}` dedicated to the `query`, and does it contain the exact answer?", frozen=True),
 +        Phrasing("answer_p1", "Does document `{doc}` contain an answer to the `query`?", frozen=True),
 +        Phrasing("answer_p2", "Can the `query` be answered using document `{doc}`?", frozen=True),
++        # [CS291A] Graded (0-3) question for Kev's Score primitive; the levels are GRADE_CRITERIA below.
++        Phrasing("grade", "How well does document `{doc}` answer the `query`?", frozen=True),
      ]
  }
  
++# [CS291A] The 4 levels of a graded (Score) question, from the TREC DL passage judging guidelines (0-3).
++GRADE_CRITERIA = [
++    "The document has nothing to do with the query.",
++    "The document is related to the query but does not answer it.",
++    "The document answers the query, but the answer may be unclear or hidden among extraneous information.",
++    "The document is dedicated to the query and contains the exact answer.",
++]
++
++
++def grade_threshold() -> int:
++    """Grade counted as relevant for the current dataset (CDM_DATASET): 2 on TREC DL, 1 on BEIR."""
++    import os
++
++    from cdm.datasets import DATASETS
++
++    ds = DATASETS.get(os.environ.get("CDM_DATASET", ""))
++    return ds.rel_threshold if ds else 2
++
++
 +# The paper's two questions: the default phrasings of a System One run (the CS291A ones are asked explicitly).
 +PAPER_PHRASINGS = ["s1rank", "answer"]
 +
@@ -215,10 +236,10 @@ index cd66bbe..9b12c9c 100644
  def get_phrasing(phrasing_id: str) -> Phrasing:
      try:
 diff --git a/src/cdm/rerankers/__init__.py b/src/cdm/rerankers/__init__.py
-index 1585e8e..ccf9e08 100644
+index 1585e8e..9cdaff1 100644
 --- a/src/cdm/rerankers/__init__.py
 +++ b/src/cdm/rerankers/__init__.py
-@@ -167,6 +167,97 @@ SYSTEMS: Dict[str, SystemSpec] = {
+@@ -167,6 +167,109 @@ SYSTEMS: Dict[str, SystemSpec] = {
          # (permutation-invariant). The trained-reranker counterpart of the System One joint mode (RQ1). Trained on
          # BM25 top-100 lists: at most 100 candidates. Runs in its own container (lightning-ir needs transformers < 5;
          # container/lightning-ir.def).
@@ -304,6 +325,18 @@ index 1585e8e..ccf9e08 100644
 +                 "bfloat16", 8),
 +            )
 +        ],
++        # [CS291A] Graded 0-3 relevance: untuned models read the digit logits, Kev answers a Score question.
++        *[
++            SystemSpec(f"{name}-graded", "prompted", model_id,
++                       {"dtype": dtype, "mode": mode, "question": "graded", "batch_size": 16}, revision=rev)
++            for name, model_id, rev, dtype, mode in PROMPTED
++            if name in ("qwen3-0.6b-prompted", "qwen3-8b-prompted")
++        ],
++        *[
++            SystemSpec(f"kev-{size}-isolated-score", "system-one", f"jaredpalmer/kev-{size}",
++                       {"backend": "kev", "window": 1, "primitive": "score"}, revision=KEV_SCALE_REVISIONS[size])
++            for size in ("0.6b", "8b")
++        ],
 +        SystemSpec("qwen3-0.6b-base-answer", "prompted", "Qwen/Qwen3-0.6B-Base",
 +                   {"dtype": "float32", "mode": "completion", "question": "answer", "batch_size": 16},
 +                   revision="da87bfb608c14b7cf20ba1ce41287e8de496c0cd"),
@@ -360,10 +393,10 @@ index 77e2b9c..3844eed 100644
          self.system = system
          self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, padding_side="left")
 diff --git a/src/cdm/rerankers/prompted.py b/src/cdm/rerankers/prompted.py
-index 30e4487..e7d9a61 100644
+index 30e4487..a26e8c7 100644
 --- a/src/cdm/rerankers/prompted.py
 +++ b/src/cdm/rerankers/prompted.py
-@@ -35,6 +35,22 @@ TEMPLATES = {
+@@ -35,6 +35,32 @@ TEMPLATES = {
          "Query: {query}\nDocument: {doc}\n" + ANSWER_QUESTION + " Answer yes or no.\nAnswer:",
      ),
  }
@@ -378,6 +411,16 @@ index 30e4487..e7d9a61 100644
 +    "answer_p1": "Does the document contain an answer to the query?",
 +    "answer_p2": "Can the query be answered using the document?",
 +}
++# [CS291A] Graded readout: the model answers with one digit 0-3 (TREC DL grade definitions); score = expected grade,
++# P(relevant) = P(grade >= the dataset's threshold).
++GRADED_QUESTION = (
++    "How well does the document answer the query? Answer with only one number: 0 = the document has nothing to do "
++    "with the query; 1 = the document is related to the query but does not answer it; 2 = the document answers the "
++    "query, but the answer may be unclear or hidden among extraneous information; 3 = the document is dedicated to "
++    "the query and contains the exact answer."
++)
++TEMPLATES["graded"] = ("Query: {query}\nDocument: {doc}\n\n" + GRADED_QUESTION,
++                       "Query: {query}\nDocument: {doc}\n" + GRADED_QUESTION + "\nAnswer:")
 +for _qid, _q in _TASK_QUESTIONS.items():
 +    TEMPLATES[_qid] = (
 +        'Query: {query}\nDocument: {doc}\n\n' + _q + ' Answer with only "yes" or "no".',
@@ -386,7 +429,7 @@ index 30e4487..e7d9a61 100644
  DOC = "\x00DOC\x00"  # placeholder: the prompt is rendered once around it, the passage tokens go in between
  
  
-@@ -61,6 +77,12 @@ class PromptedJudge(_YesNoReranker):
+@@ -61,6 +87,12 @@ class PromptedJudge(_YesNoReranker):
              raise ValueError(f"mode must be 'chat' or 'completion', not '{mode}'")
          super().__init__(name, model_id, revision, max_length, batch_size, dtype, device)
          self.mode = mode
@@ -399,8 +442,37 @@ index 30e4487..e7d9a61 100644
          self.question = question
          self.chat_user, self.completion = TEMPLATES[question]
          self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, padding_side="left")
+@@ -114,6 +146,28 @@ class PromptedJudge(_YesNoReranker):
+                 out[i] = d if math.isfinite(d) else 0.0
+         return out
+ 
++    def score(self, query, passages, phrasing):
++        if self.question != "graded":
++            return super().score(query, passages, phrasing)
++        import torch
++
++        from cdm.phrasings import grade_threshold
++        from cdm.rerankers.base import Scores
++
++        digit_ids = [self.tokenizer.encode(str(g), add_special_tokens=False)[0] for g in range(4)]
++        ids = self._ids(query, passages)
++        expected, probs = [0.0] * len(ids), [0.0] * len(ids)
++        t = grade_threshold()
++        for idx in _length_batches([len(x) for x in ids], self.batch_size):
++            enc = self.tokenizer.pad({"input_ids": [ids[i] for i in idx]}, return_tensors="pt").to(self.device)
++            with torch.inference_mode():
++                last = self.model(**enc, logits_to_keep=1).logits[:, -1, :].float()
++                p = torch.softmax(last[:, digit_ids], dim=-1)
++            for i, row in zip(idx, p.cpu().tolist()):
++                expected[i] = sum(g * v for g, v in enumerate(row))
++                probs[i] = sum(row[t:])
++        return Scores(scores=expected, probs=probs)
++
+     def count_truncated(self, query: str, passages: List[str]) -> int:
+         prefix = self.tokenizer.encode(self.prefix_text.replace("{query}", query), add_special_tokens=False)
+         suffix = self.tokenizer.encode(self.suffix_text, add_special_tokens=False)
 diff --git a/src/cdm/rerankers/system_one.py b/src/cdm/rerankers/system_one.py
-index 19ce4c5..6030e8a 100644
+index 19ce4c5..e84464b 100644
 --- a/src/cdm/rerankers/system_one.py
 +++ b/src/cdm/rerankers/system_one.py
 @@ -248,7 +248,13 @@ class ClefBackend:
@@ -434,15 +506,34 @@ index 19ce4c5..6030e8a 100644
          self.checkpoint = Checkpoint(self.ref)
          opts = LoadOptions(dtype={None: None, "float32": torch.float32, "bfloat16": torch.bfloat16}[dtype])
          self.tokenizer, self.model = self.checkpoint.load(device, opts)
-@@ -433,6 +448,7 @@ class SystemOneReranker(Reranker):
+@@ -384,8 +399,13 @@ class KevBackend:
+             probs, _ = self.model.probs_batch([e for _, e, _ in batch], [None] * len(batch), [False] * len(batch))
+             latency = (time.perf_counter() - start) / len(batch)
+             for (i, enc, meta), question_probs in zip(batch, probs):
+-                # Noul options are [no, yes] (kev.api.to_record).
+-                answers = {m["id"]: {"type": "noul", "noul": float(p[1])} for m, p in zip(meta, question_probs)}
++                # Noul options are [no, yes] (kev.api.to_record); [CS291A] Score options are the ordered levels.
++                answers = {
++                    m["id"]: ({"type": "score", "probabilities": [float(v) for v in p],
++                               "score": float(sum(i * float(v) for i, v in enumerate(p)))}
++                              if m.get("type") == "score" else {"type": "noul", "noul": float(p[1])})
++                    for m, p in zip(meta, question_probs)
++                }
+                 out[i] = {
+                     "model": self.ref,
+                     "answers": answers,
+@@ -433,14 +453,18 @@ class SystemOneReranker(Reranker):
          window: int = 0,
          primitive: str = "noul",
          batch_size: Optional[int] = None,
 +        order: str = "bm25",
          **backend_params: Any,
      ):
-         if primitive != "noul":
-@@ -441,6 +457,9 @@ class SystemOneReranker(Reranker):
+-        if primitive != "noul":
+-            raise ValueError(f"SystemOneReranker supports the primitive 'noul' only, not '{primitive}'")
++        if primitive not in ("noul", "score"):  # [CS291A] + "score": graded 0-3 (phrasings.GRADE_CRITERIA)
++            raise ValueError(f"SystemOneReranker supports the primitives 'noul' and 'score', not '{primitive}'")
+         self.name = name
          self.model_id = model_id
          self.window = window
          self.joint = window != 1
@@ -452,7 +543,28 @@ index 19ce4c5..6030e8a 100644
          self.primitive = primitive
          if batch_size is not None:
              backend_params["batch_size"] = batch_size
-@@ -473,6 +492,15 @@ class SystemOneReranker(Reranker):
+@@ -459,10 +483,18 @@ class SystemOneReranker(Reranker):
+             stats["api_cost_usd"] = self._stats["input_tokens"] / 1e6 * self.backend.price_per_m_input
+         return stats
+ 
+-    @staticmethod
+-    def _request(query: str, passages: List[str], phrasing: Phrasing) -> Request:
++    def _request(self, query: str, passages: List[str], phrasing: Phrasing) -> Request:
+         labels = [f"D{i + 1}" for i in range(len(passages))]
+         state = {"query": query, "documents": dict(zip(labels, passages))}
++        if getattr(self, "primitive", "noul") == "score":  # [CS291A] graded question, 4 ordered levels
++            from cdm.phrasings import GRADE_CRITERIA
++
++            questions = {
++                label: {"type": "score", "instructions": phrasing.question.format(doc=f"documents.{label}"),
++                        "criteria": list(GRADE_CRITERIA)}
++                for label in labels
++            }
++            return state, questions
+         questions = {
+             label: {"type": "noul", "instructions": phrasing.question.format(doc=f"documents.{label}")}
+             for label in labels
+@@ -473,6 +505,15 @@ class SystemOneReranker(Reranker):
          self._last_truncated = 0
          if not passages:  # a query without candidates (one in NFCorpus has no BM25 hit): nothing to ask
              return Scores(scores=[], probs=[], raw=[])
@@ -468,7 +580,52 @@ index 19ce4c5..6030e8a 100644
          size = self.window or len(passages)
          pending = [(i, passages[i : i + size]) for i in range(0, len(passages), size)]
          records: List[Dict[str, Any]] = []
-@@ -527,6 +555,7 @@ class SystemOneReranker(Reranker):
+@@ -496,24 +537,42 @@ class SystemOneReranker(Reranker):
+                     truncated += bool(body.get("usage", {}).get("truncated"))
+             pending = split
+         probs: List[float] = [float("nan")] * len(passages)
++        expected: List[float] = [float("nan")] * len(passages)
+         for r in records:
+             probs[r["offset"] : r["offset"] + r["n"]] = r["nouls"]
++            if "expected" in r:
++                expected[r["offset"] : r["offset"] + r["n"]] = r["expected"]
+             self._stats["requests"] += 1
+             self._stats["input_tokens"] += r["usage"].get("input_tokens") or 0
+         self._stats["truncated_passages"] += truncated
+         self._last_truncated = truncated
+         records.sort(key=lambda r: r["offset"])
+-        scores = [p - 1e-6 * i for i, p in enumerate(probs)]
++        rank_by = expected if self.primitive == "score" else probs
++        scores = [p - 1e-6 * i for i, p in enumerate(rank_by)]
+         return Scores(scores=scores, probs=probs, raw=records)
+ 
+     @staticmethod
+     def _record(offset: int, chunk: List[str], body: Dict[str, Any]) -> Dict[str, Any]:
+         labels = [f"D{i + 1}" for i in range(len(chunk))]
++        answers = [body["answers"][label] for label in labels]
++        extra = {}
++        if answers and answers[0].get("type") == "score":
++            # [CS291A] graded: rank by the expected grade, P(relevant) = P(grade >= the dataset's threshold)
++            from cdm.phrasings import grade_threshold
++
++            t = grade_threshold()
++            probs = [[float(v) for v in (a["probabilities"].values() if isinstance(a["probabilities"], dict)
++                                         else a["probabilities"])] for a in answers]
++            extra = {"expected": [float(a["score"]) for a in answers], "grade_probs": probs}
++            nouls = [sum(p[t:]) for p in probs]
++        else:
++            nouls = [a["noul"] for a in answers]
+         return {
+             "offset": offset,
+             "n": len(chunk),
+             "model": body.get("model"),
+-            "nouls": [body["answers"][label]["noul"] for label in labels],
++            "nouls": nouls,
++            **extra,
+             "usage": body.get("usage") or {},
+             "latency_s": body.get("latency_s"),
+             "request_id": body.get("request_id"),
+@@ -527,6 +586,7 @@ class SystemOneReranker(Reranker):
          d = super().describe()
          d.update(
              window=self.window,

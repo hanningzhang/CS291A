@@ -16,13 +16,15 @@ All numbers are nDCG@10 ×100 on the BM25 top-100 unless noted, taken from `resu
 - Both questions of the paper ("answer" and S1Rank's).
 
 **Result: the paper reproduces almost exactly.**
-- 300 of 300 per-collection cells have the paper's value inside our 95% bootstrap CI. Most are within 0.2 nDCG@10.
-- All 160 of the paper's released paired t-test decisions agree with ours (Holm over 10 collections).
+- 330 of 330 per-collection cells have the paper's value inside our 95% bootstrap CI. Most are within 0.2 nDCG@10.
+- 188 of the paper's 190 released paired t-test decisions agree with ours (Holm over 10 collections). The two
+  borderline ones are 27B bf16 tests.
 - Calibration (ECE, Brier) and the fixed-cutoff and count statistics (RQ2) match to 3 decimals.
 - The conclusion holds:
   - Reranker fine-tune ≫ decision fine-tune ≈ untuned. For example, the 10-collection average at 0.6B is
     Qwen3-Reranker 56.1 vs Kev 27.3 vs untuned 26.6; at 8B it is 59.4 / 51.7 / 51.1.
   - Joint mode hurts small Kevs (Kev-0.6B: 15.1 vs 27.3 isolated).
+  - At 27B, Kev-27B joint (60.1) beats its untuned base (56.5), the paper's one exception; Clef (54.8) does not.
 
 **Not reproduced:** Jev, because we had no TypeSafe API key. All of Jev would cost about $4.
 

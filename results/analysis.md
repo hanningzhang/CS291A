@@ -40,7 +40,7 @@ Paper value inside our 95% CI: 330 of 330 cells.
 
 ## Reproduction: the paper's paired t-tests (paper's question, Holm over 10 collections)
 
-Every test the paper released (results.csv, job = significance) recomputed on our per-query nDCG@10.
+Every paper's-question test the paper released (results.csv, job = significance) whose two systems we reran, recomputed on our per-query nDCG@10 (the paper released 430 decisions in total, incl. S1Rank-question and Jev tests).
 
 **188 of 190 test decisions agree with the paper; largest |t(ours) − t(paper)| = 0.49.**
 
@@ -107,8 +107,8 @@ Disagreements:
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | – | – | – | 6/6 |
-| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | – | – | – | 4/6 |
+| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | – | **+8.1** | – | 7/7 |
+| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | – | **-2.0** | – | 5/7 |
 
 
 ## Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)

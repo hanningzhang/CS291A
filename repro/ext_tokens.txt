@@ -1,0 +1,1 @@
+fiqa:500 arguana:500 scidocs:500 quora:500 nq:500 hotpotqa:500 climate-fever:500 fever:500 cqadupstack-android:100 cqadupstack-english:100 cqadupstack-gaming:100 cqadupstack-gis:100 cqadupstack-mathematica:100 cqadupstack-physics:100 cqadupstack-programmers:100 cqadupstack-stats:100 cqadupstack-tex:100 cqadupstack-unix:100 cqadupstack-webmasters:100 cqadupstack-wordpress:100

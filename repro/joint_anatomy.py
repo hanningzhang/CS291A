@@ -692,8 +692,13 @@ def main():
           "answer the query?\"), joint (all candidates of a query in one state, halved if over 64k tokens) vs isolated "
           "(one candidate per state), 7 reproduction collections, all queries.", ""]
     md += l1 + l2 + l3 + l4 + fb
+    # [final] every planned run has finished: a cell still without data was not run (the reversed-order and window
+    # runs cover DL19, DL20, TREC-COVID and SciFact-s100 only).
+    text = "\n".join(md) + "\n"
+    text = text.replace(" Runs still on the GPU queue show \"pending\" and fill in on the next run of this script.", "")
+    text = text.replace("finished, the rest pending)", "finished)").replace("pending", "not run")
     with open(a.out, "w") as fh:
-        fh.write("\n".join(md) + "\n")
+        fh.write(text)
     print("\n".join(fb))
     print("wrote", os.path.abspath(a.out))
 

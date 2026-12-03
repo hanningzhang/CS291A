@@ -1,0 +1,15 @@
+--- a/pyserini/_jvm.py
++++ b/pyserini/_jvm.py
+@@ -41,7 +41,11 @@
+     latest = max(paths, key=os.path.getctime)
+     logging_config = os.path.join(os.path.dirname(__file__), 'resources', 'jars', 'logging.properties')
+     jnius_config.add_classpath(latest)
+-    jnius_config.add_options('--add-modules=jdk.incubator.vector')
++    # [CS291A] our JDK (jdk4py, Temurin 21 runtime) has no jdk.incubator.vector; Lucene then uses its scalar code
++    # path, which gives identical BM25 scores (the module only speeds up vector math).
++    if os.path.exists(os.path.join(os.environ.get('JAVA_HOME', ''), 'jmods', 'jdk.incubator.vector.jmod')) or \
++            'jdk.incubator.vector' in os.popen(os.path.join(os.environ.get('JAVA_HOME', ''), 'bin', 'java') + ' --list-modules 2>/dev/null').read():
++        jnius_config.add_options('--add-modules=jdk.incubator.vector')
+     # Suppress "WARNING: A restricted method in java.lang.foreign.Linker has been called"
+     jnius_config.add_options('--enable-native-access=ALL-UNNAMED')
+ 

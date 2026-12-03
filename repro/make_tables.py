@@ -148,7 +148,8 @@ def reproduction(paper: pd.DataFrame, ours: pd.DataFrame) -> str:
             pa10, oa10 = _mean([p[d] for d in REPRO]), _mean([o[d] for d in REPRO])
             lines.append(f"| {label} | paper | " + " | ".join(fmt(p[d]) for d in REPRO) +
                          f" | {fmt(pa7)} | {fmt(pa10)} | | |")
-            cells = ["pending" if o[d] != o[d] else (f"{o[d]:.1f}" + (f" ({o[d] - p[d]:+.1f})" if p[d] == p[d] else ""))
+            missing = "not run (no API key)" if system.startswith("jev") else "pending"
+            cells = [missing if o[d] != o[d] else (f"{o[d]:.1f}" + (f" ({o[d] - p[d]:+.1f})" if p[d] == p[d] else ""))
                      for d in REPRO]
             d7 = f"{oa7 - pa7:+.1f}" if oa7 == oa7 and pa7 == pa7 else ""
             d10 = f"{oa10 - pa10:+.1f}" if oa10 == oa10 and pa10 == pa10 else ""

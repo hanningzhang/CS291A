@@ -159,7 +159,9 @@ def significance_check(outputs, paper):
         rows.append(f"| {system} vs {other} | {comp} | {sum(rej.values())} | {sum(paper_rej.values())} | "
                     f"{max(abs(res[d][0] - paper_t[d]) for d in res):.2f} |")
     lines = ["## Reproduction: the paper's paired t-tests (paper's question, Holm over 10 collections)", "",
-             "Every test the paper released (results.csv, job = significance) recomputed on our per-query nDCG@10.", "",
+             "Every paper's-question test the paper released (results.csv, job = significance) whose two systems we reran, "
+             "recomputed on our per-query nDCG@10 (the paper released 430 decisions in total, incl. S1Rank-question and Jev "
+             "tests).", "",
              f"**{agree} of {n} test decisions agree with the paper; largest |t(ours) − t(paper)| = {max_dt:.2f}.**", "",
              "| Pair | Comparison | significant (ours, of 10) | significant (paper, of 10) | max abs Δt |",
              "|---|---|---|---|---|", *rows, ""]

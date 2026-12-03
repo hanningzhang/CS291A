@@ -236,7 +236,7 @@ index cd66bbe..6ccc076 100644
  def get_phrasing(phrasing_id: str) -> Phrasing:
      try:
 diff --git a/src/cdm/rerankers/__init__.py b/src/cdm/rerankers/__init__.py
-index 1585e8e..9cdaff1 100644
+index 1585e8e..b61cbd3 100644
 --- a/src/cdm/rerankers/__init__.py
 +++ b/src/cdm/rerankers/__init__.py
 @@ -167,6 +167,109 @@ SYSTEMS: Dict[str, SystemSpec] = {
@@ -318,9 +318,9 @@ index 1585e8e..9cdaff1 100644
 +                       {"dtype": dtype, "mode": "chat", "question": "answer", "batch_size": batch}, revision=rev)
 +            for name, model_id, rev, dtype, batch in (
 +                ("qwen3-1.7b-prompted", "Qwen/Qwen3-1.7B", "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e", "float32", 16),
-+                ("qwen3-4b-prompted", "Qwen/Qwen3-4B", None, "float32", 16),
-+                ("qwen3-14b-prompted", "Qwen/Qwen3-14B", None, "bfloat16", 16),
-+                ("qwen3-32b-prompted", "Qwen/Qwen3-32B", None, "bfloat16", 8),
++                ("qwen3-4b-prompted", "Qwen/Qwen3-4B", "1cfa9a7208912126459214e8b04321603b3df60c", "float32", 16),
++                ("qwen3-14b-prompted", "Qwen/Qwen3-14B", "40c069824f4251a91eefaf281ebe4c544efd3e18", "bfloat16", 16),
++                ("qwen3-32b-prompted", "Qwen/Qwen3-32B", "9216db5781bf21249d130ec9da846c4624c16137", "bfloat16", 8),
 +                ("qwen3-30b-a3b-prompted", "Qwen/Qwen3-30B-A3B", "ad44e777bcd18fa416d9da3bd8f70d33ebb85d39",
 +                 "bfloat16", 8),
 +            )

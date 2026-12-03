@@ -7,8 +7,8 @@ This README is the running record of the experiments on slides 17–18 and is up
 
 A **System One decision model** answers a question about an input with a probability over a fixed set of answers
 (yes/no, a grade, a choice) in one forward pass, with no generated text. Jev (TypeSafe AI, released 15 Sep 2026) is the
-first commercial one; Kev (`jaredpalmer/kev-*`, Apache-2.0) is an open, Jev-like family of LoRA fine-tunes of Qwen
-base models.
+first commercial one; Kev (`jaredpalmer/kev-*`, Apache-2.0) is an open, Jev-like family: LoRA fine-tunes of Qwen -Base models
+(0.6B–9B) and a full fine-tune of the post-trained Qwen3.8-27B (Kev-27B).
 
 **Paper we reproduce:** Dinzinger, Ghosh Dastidar & Granitzer, *System One Models Are Not Better Rerankers*,
 arXiv:2610.32318 (v1, 23 Oct 2026; code: https://github.com/KanishkaGD/decision-rerank, MIT).
@@ -24,14 +24,14 @@ up to 9B decision tuning adds nothing over asking the untuned model. Closed Jev 
    SciFact, Touché-2020, DBPedia) for BM25, untuned Qwen3-0.6B / 8B, Kev-0.6B / 8B (joint + isolated), Qwen3-Reranker-0.6B
    / 8B and Jev. Done in the end: **all 10 collections** (+ TREC DL 2021–2023 on MS MARCO v2) and **all backbones of
    the paper's Table 1** except the authors' own unreleased fine-tunes: Qwen3-0.6B / 8B, Qwen3.5-0.8B / 4B / 9B (untuned,
-   Kev, Clef-Flash, Prism) and Qwen3.8-27B (untuned, Kev-27B), both questions (Table 4) and the calibration statistics
-   (Table 3, RQ2). Not possible: Jev (no TypeSafe API key).
+   Kev, Clef-Flash, Prism) and Qwen3.8-27B (untuned, Kev-27B, Clef; its reranker fine-tune is the authors' unreleased one), the
+   S1Rank-question ablation (Table 4) for the Qwen3-0.6B/8B systems, and the calibration statistics (Table 3, RQ2). Not possible: Jev (no TypeSafe API key).
 2. **Compare** with the paper's released numbers (`results/results.csv` of the authors' repo: one row per system ×
    collection, full precision). The paper's footnote promises per-passage outputs, but the public repo only has these
    aggregates, so we compare per collection, not per query.
 3. **Extend** (slide 18) the pipeline to the other MTEB-R / BEIR sets: NQ, HotpotQA, FiQA-2018, ArguAna, Quora, SCIDOCS, FEVER,
-   Climate-FEVER, CQADupStack (12 forums). Each model is asked both the paper's generic question and a task-specific
-   one (ArguAna: counter-argument; Quora, CQADupStack: duplicate question; FEVER, Climate-FEVER: evidence; SCIDOCS:
+   Climate-FEVER, CQADupStack (12 forums). The Qwen3-0.6B/8B systems are asked both the paper's generic question and a
+   task-specific one (ArguAna: counter-argument; Quora, CQADupStack: duplicate question; FEVER, Climate-FEVER: evidence; SCIDOCS:
    citation).
 4. **Further experiments** beyond the slides (section 5): task wording on the paper's own sets, a question-strictness
    ladder for calibration, a scale curve of untuned judges (0.6B–32B), graded 0–3 relevance instead of yes/no, the
@@ -51,12 +51,12 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 |---|---|
 | Code | authors' `cdm` package at commit `c1d5442` + our patch `repro/decision-rerank.patch` (adds sharding, datasets, questions; does not change any paper setting) |
 | First stage | Pyserini 2.4.0 BM25, k1 = 0.9, b = 0.4, top-100; `msmarco-v1-passage` (DL19/20) and `beir-v1.0.0-<id>.flat` indexes; only judged queries |
-| Passage text | MS MARCO: `contents`; BEIR: `title\ntext` |
+| Passage text | MS MARCO v1 (DL19/20): `contents`; MS MARCO v2 (DL21–23): `passage`; BEIR: `title\ntext` |
 | Question (untuned + decision models) | "Does document {doc} answer the query?" (paper); S1Rank's "Is document {doc} relevant to the query? Relevant means it answers the query or contains information that directly addresses it." as the ablation |
-| Untuned Qwen3-0.6B / 8B | `Qwen/Qwen3-0.6B@c1899de`, `Qwen/Qwen3-8B@b968826`; chat template, thinking off; P(yes) = softmax of the first answer token's yes/no logits; max 1024 tokens; fp32 + TF32 |
+| Untuned Qwen3-0.6B / 8B | `Qwen/Qwen3-0.6B@c1899de`, `Qwen/Qwen3-8B@b968826`; chat template, thinking off; user turn `Query: {query}\nDocument: {doc}\n\nDoes the document answer the query? Answer with only "yes" or "no".`; P(yes) = softmax of logsumexp over the single-token variants yes/Yes/␣yes/␣Yes vs the same for no at the first answer position; max 1024 tokens; fp32 + TF32 |
 | Qwen3-Reranker-0.6B / 8B | `@e61197e`, `@77d193c`; model-card prompt with "Given a web search query, retrieve relevant passages that answer the query" for every collection; sigmoid(logit yes − logit no); max 1024 tokens; fp32 + TF32 |
 | Kev-0.6B / 8B | `jaredpalmer/kev-0.6b@dece6db`, `kev-8b@c80773d` (LoRA on Qwen3-0.6B/8B-Base), `kev` package @5e42a7a, fp32; S1Rank state `{"query", "documents": {D1..Dn}}`, one yes/no (Noul) question per document; joint = all 100 in one state (split in halves if too long), isolated = one per request; ties broken by BM25 rank |
-| Qwen3.5 / Qwen3.8 rows | untuned `Qwen/Qwen3.5-0.8B@2fc0636`, `-4B@851bf6e`, `-9B@c202236`, `Qwen/Qwen3.8-27B@1d4bf0f` (bf16); Kev `kev-0.8b@bf75a6a`, `kev-4b@6cfce5c`, `kev-9b@db029f0` (LoRA on Qwen3.5-*-Base), `kev-27b@af0e6d5` (bf16); Clef-Flash `Cloudflare/clef-flash@17f0b0a` (bf16, joint-schema head); Prism `infgrad/Prism-Qwen3.5-Reranker-0.8B@c607297`, `-4B@bfa8c64`, `-9B@1c40be9` |
+| Qwen3.5 / Qwen3.8 rows | untuned `Qwen/Qwen3.5-0.8B@2fc0636`, `-4B@851bf6e`, `-9B@c202236`, `Qwen/Qwen3.8-27B@1d4bf0f` (bf16); Kev `kev-0.8b@bf75a6a`, `kev-4b@6cfce5c`, `kev-9b@db029f0` (LoRA on Qwen3.5-*-Base), `kev-27b@af0e6d5` (bf16); Clef-Flash `Cloudflare/clef-flash@17f0b0a` (bf16, joint-schema head); Prism `infgrad/Prism-Qwen3.5-Reranker-0.8B@c607297`, `-4B@bfa8c64`, `-9B@1c40be9`; Clef (27B) `Cloudflare/clef@2f3de3d` (bf16, max length 16384) |
 | TREC DL 2021–2023 | the tracks' official top-100 files (= Pyserini BM25 top-100) with passage texts from the `msmarco-v2-passage` index (39 GB) |
 | Jev | `jev-1.13.0` via TypeSafe API, same request format; $0.042 per 1M input tokens (output free) |
 | Metric | nDCG@10 with `ir_measures` 0.4.3 (graded qrels), queries with no BM25 hit count as 0 |
@@ -68,9 +68,10 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 | GPU | NVIDIA H100 80GB (8 per node, each dataset split into 8 query shards, merged before evaluation) | L40/L40S, A100, H200 |
 | torch | 2.14.1+cu126 (driver 535 has no CUDA 13) | 2.14.1 (CUDA 13) |
 | Python packages | transformers 5.19.0, Pyserini 2.4.0, ir_measures 0.4.3, peft 0.21.2 (their frozen versions) | same |
-| Java | Temurin 21.0.8 runtime (`jdk4py`); without `jdk.incubator.vector`, so Pyserini's option for it is skipped (BM25 scores are unaffected, see BM25 row below) | OpenJDK 21 |
+| Java | Temurin 21.0.8 runtime (`jdk4py` 21.0.8.2 wheel); it lacks `jdk.incubator.vector`, so the installed Pyserini 2.4.0 is patched in place to request that module only when it exists (`repro/pyserini_jvm.patch`; BM25 scores are unaffected, they equal 2CR) | OpenJDK 21 |
 | Kev / Clef loading | local snapshot directory of the HF cache (compute nodes are offline) | Hub id |
-| Qwen3.5 kernels | `flash-linear-attention` 0.5.2 (side-installed); `causal-conv1d` not built, so transformers uses its exact PyTorch fallback for the short convolutions (the authors bound the effect at ≤ 0.6 nDCG@10) | both kernels |
+| System Two (5.8) | vLLM 0.19.1 container (bf16 generation), P(yes) read with the authors' fp32 code | – |
+| Qwen3.5 kernels | `flash-linear-attention` 0.5.2 (side-installed); `causal-conv1d` not built, so transformers uses its exact PyTorch fallback for the short convolutions. The authors' experiment log (repo branch `dev-michael`) reports that adding the kernel moved no result by more than 0.6 points; our Qwen3.5 rows are within ±0.1 Avg10 of the paper | both kernels |
 
 ### Extension
 
@@ -81,19 +82,22 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 | Queries | seeded random sample (seed 42) of 500 queries per dataset (FiQA has 648, SCIDOCS 1,000, others more), 100 per CQADupStack forum; BM25 is reported on the same sample |
 | Questions | *answer*: the paper's question for every dataset. *task*: ArguAna "Is document {doc} a counterargument to the argument in the query?"; Quora, CQADupStack "Does document {doc} ask the same question as the query?"; FEVER, Climate-FEVER "Does document {doc} contain evidence that supports or refutes the claim in the query?"; SCIDOCS "Would a paper titled as the query cite document {doc}?". Written once before any run, not tuned. |
 | Qwen3-Reranker | the web-search instruction (paper setting) and, as *task*, each dataset's MTEB instruction (E5-Mistral / Qwen3-Embedding wording) |
-| Kev | isolated mode (both sizes) and joint mode (Kev-0.6B); Kev-8B joint is too slow on 40k-token BEIR states |
+| Systems | Qwen3-0.6B/8B: untuned, Kev isolated (+ Kev-0.6B joint), Qwen3-Reranker, each with the paper's and the task question/instruction. Qwen3.5-0.8B/4B/9B (untuned, Kev isolated, Prism) and untuned Qwen3.8-27B: paper's question only; Kev-4B/9B isolated are partial (slow PyTorch conv fallback). Kev-8B joint not run (too slow on 40k-token BEIR states) |
 
 ## Key findings
 
 **Reproduction: the paper reproduces almost exactly** (all 10 collections, every released model of Table 1, from
-Qwen3-0.6B to the 27B Kev and Clef, both questions; only Jev was not possible, for lack of an API key).
+Qwen3-0.6B to the 27B Kev and Clef, with the paper's question, plus the S1Rank-question ablation for the Qwen3-0.6B/8B
+systems; only Jev was not possible, for lack of an API key).
 - **Per-collection agreement.** 330 of 330 per-collection cells (33 system/question rows × 10 collections) have the
-  paper's value inside our query-bootstrap 95% CI. The 10-collection averages equal the paper's to ±0.1 (Table 1 and
-  Table 4 rows). BM25 matches Pyserini 2CR exactly.
-- **Statistics.** 188 of the 190 paired t-test decisions the paper released agree with ours (Holm over 10
-  collections; max |Δt| 0.49). The two that differ are Kev-27B joint vs untuned Qwen3.8-27B on DL20 and Touché, where
-  t = 2.53 / 2.59 (ours) vs 2.70 (paper) sit right at the Holm threshold; both 27B models run in bf16. The fixed-cutoff and count statistics (F1@.5, regret, |S|, count MAE) and ECE/Brier match to about 3
-  decimals (sections 4.3, 5.6).
+  paper's value inside our query-bootstrap 95% CI. The 10-collection averages equal the paper's to ±0.07, except Clef (27B) isolated
+  (+0.15). BM25 matches Pyserini 2CR exactly.
+- **Statistics.** 188 of 190 paired t-test decisions agree with the paper's released ones (Holm over 10
+  collections; max |Δt| 0.49). These are all paper's-question tests whose two systems we reran: 19 pairs × 10
+  collections. The paper released 430 decisions in total. The two that differ are Kev-27B joint vs untuned Qwen3.8-27B on DL20 and Touché, where
+  t = 2.53 / 2.59 (ours) vs 2.70 (paper) sit right at the Holm threshold; both 27B models run in bf16. ECE/Brier match to about 0.001, except Clef (27B) (up to 0.006). The fixed-cutoff and count statistics
+  (F1@.5, regret, |S|, count MAE), checked on DL19/DL20 for the Qwen3 systems, match to about 0.01 (sections 4.3,
+  5.6).
 - **The conclusion holds: reranker fine-tune ≫ decision fine-tune ≈ untuned, up to 9B.** 10-collection averages
   (untuned / best decision fine-tune / reranker fine-tune):
 
@@ -130,7 +134,8 @@ paper's question and instruction:
 
 **Beyond the paper (section 5).**
 - **Scale.** Untuned Qwen3 plateaus at 50–54 (Avg10) from 4B to 32B. It never reaches the 0.6B reranker (56.1).
-- **Calibration follows the grade the question names.** For Kev-8B isolated, ECE on TREC DL 2019–23 at grade ≥ 2 goes:
+- **Calibration follows the grade the question names** (for Kev-8B isolated and untuned Qwen3-8B; not for Kev-8B joint
+  or Qwen3-Reranker-8B). For Kev-8B isolated, ECE on TREC DL 2019–23 at grade ≥ 2 goes:
 
   | Question | related | S1Rank | answer | exact |
   |---|---|---|---|---|
@@ -140,14 +145,16 @@ paper's question and instruction:
   grade ≥ 1.
 - **Joint collapse has two causes.**
   - Kev-8B loses 4.4 nDCG per doubling of the state length.
-  - Kev-0.6B favours documents late in the state. Reversing the order lifts joint DL19 from 23.1 to 41.9, and windows
-    of 2–5 documents beat isolated mode.
-- **Graded 0–3 relevance.** Kev's native Score question improves Kev-0.6B (+2.8 nDCG, ECE 0.50 → 0.15) and Kev-8B
-  (+2.1).
-- **System Two.** Thinking before the yes/no answer does not help untuned Qwen3-8B rank (DL19 −2.3, DL20 −0.7, not
-  significant).
-- **Cheap fixes.** BM25 fusion helps Kev-8B (+3.7 on the BEIR sets) but not the rerankers. Reranking only the top-10
-  rescues weak judges (untuned Qwen3-0.6B 26.9 → 42.9 on the 7 sets).
+  - Kev-0.6B favours documents late in the state. Reversing the order lifts joint DL19 from 23.1 to 41.9. Windows
+    of 2–5 documents beat isolated mode on DL19/DL20 but not on TREC-COVID or SciFact.
+- **Graded 0–3 relevance.** Kev's native Score question improves Kev-0.6B (+2.9 nDCG, ECE 0.50 → 0.15) and Kev-8B
+  (+2.0). Untuned Qwen3-8B gains +2.1 nDCG but is worse calibrated.
+- **System Two.** Thinking before the yes/no answer does not help untuned Qwen3-8B rank (512-token budget, same
+  pipeline: DL19 67.2 → 64.8, DL20 63.7 → 63.0; not significant).
+- **Cheap fixes.**
+  - BM25 fusion helps Kev-8B (+3.7 on the BEIR sets) but not the rerankers.
+  - Reranking only the top-10 helps weak judges (untuned Qwen3-0.6B 26.9 → 42.9 on the 7 sets), but they stay below
+    BM25 (47.7).
 
 ## 4. Results
 
@@ -225,9 +232,9 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Clef (27B) isolated | paper | 69.4 | 68.5 | 66.5 | 43.7 | 43.3 | 80.3 | 36.2 | 62.7 | 28.1 | 40.5 | 55.1 | 53.9 | | |
 | Clef (27B) isolated | **ours** | 69.5 (+0.0) | 68.8 (+0.3) | 66.3 (-0.2) | 43.8 (+0.1) | 43.4 (+0.1) | 80.7 (+0.5) | 36.0 (-0.1) | 63.1 (+0.4) | 28.5 (+0.4) | 40.5 (+0.0) | 55.3 | 54.1 | +0.2 | +0.2 |
 | Jev joint | paper | 73.0 | 70.9 | 70.7 | 50.3 | 46.1 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | 59.1 | | |
-| Jev joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Jev joint | **ours** | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | – | – |  |  |
 | Jev isolated | paper | 71.1 | 68.1 | 68.5 | 47.2 | 45.2 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | 57.1 | | |
-| Jev isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Jev isolated | **ours** | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | – | – |  |  |
 | Qwen3-0.6B (untuned), S1Rank q. | paper | 32.6 | 30.1 | 32.5 | 17.3 | 14.3 | 50.3 | 16.2 | 18.8 | 11.5 | 14.3 | 24.8 | 23.8 | | |
 | Qwen3-0.6B (untuned), S1Rank q. | **ours** | 32.5 (-0.1) | 30.1 (-0.1) | 32.7 (+0.2) | 17.3 (+0.0) | 14.3 (+0.1) | 50.5 (+0.2) | 16.2 (-0.0) | 18.7 (-0.1) | 11.5 (+0.0) | 14.2 (-0.1) | 24.8 | 23.8 | -0.0 | +0.0 |
 | Kev-0.6B joint, S1Rank q. | paper | 18.4 | 13.9 | 19.1 | 12.3 | 11.0 | 34.0 | 12.0 | 1.1 | 4.5 | 6.1 | 12.9 | 13.2 | | |
@@ -241,7 +248,7 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Kev-8B isolated, S1Rank q. | paper | 71.2 | 62.1 | 61.4 | 38.6 | 37.6 | 80.8 | 35.2 | 73.9 | 26.5 | 40.0 | 55.7 | 52.7 | | |
 | Kev-8B isolated, S1Rank q. | **ours** | 71.2 (+0.0) | 62.1 (+0.0) | 61.4 (+0.0) | 38.6 (+0.0) | 37.6 (+0.0) | 80.8 (+0.0) | 35.2 (+0.0) | 73.9 (+0.0) | 26.5 (+0.0) | 40.0 (+0.0) | 55.7 | 52.7 | +0.0 | +0.0 |
 | Jev joint, S1Rank q. | paper | 73.3 | 71.4 | 72.2 | 50.0 | 46.8 | 85.0 | 38.2 | 81.0 | 39.9 | 46.8 | 62.2 | 60.5 | | |
-| Jev joint, S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Jev joint, S1Rank q. | **ours** | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | – | – |  |  |
 
 #### Calibration (RQ2 metrics)
 
@@ -311,7 +318,7 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Kev-4B isolated, answer q. | 43.1 | 46.9 | 32.1 | 15.9 | 78.1 | 18.1 | 46.8 | 12.7 | – | – |
 | Prism-4B | 55.2 | 68.0 | 41.7 | 35.8 | 83.4 | 19.9 | 71.5 | 21.2 | 36.9 | 48.2 |
 | Qwen3.5-9B, answer q. | 49.0 | 59.2 | 33.2 | 29.5 | 67.6 | 18.5 | 59.5 | 15.5 | 17.9 | 38.9 |
-| Kev-9B isolated, answer q. | 30.5 | 40.3 | 32.9 | 18.4 | 73.3 | 18.5 | – | – | – | – |
+| Kev-9B isolated, answer q. | 30.5 | 40.3 | 32.9 | 18.4 | 73.3 | 18.5 | – | 13.5 | – | – |
 | Prism-9B | 55.5 | 71.1 | 42.8 | 38.0 | 81.2 | 20.8 | 74.7 | 21.6 | 38.1 | 49.3 |
 | Qwen3.8-27B, answer q. | 52.7 | 65.6 | 40.9 | 44.2 | 74.4 | 20.7 | 70.5 | 17.6 | 34.5 | 46.8 |
 
@@ -366,7 +373,7 @@ Paper value inside our 95% CI: 330 of 330 cells.
 
 #### Reproduction: the paper's paired t-tests (paper's question, Holm over 10 collections)
 
-Every test the paper released (results.csv, job = significance) recomputed on our per-query nDCG@10.
+Every paper's-question test the paper released (results.csv, job = significance) whose two systems we reran, recomputed on our per-query nDCG@10 (the paper released 430 decisions in total, incl. S1Rank-question and Jev tests).
 
 **188 of 190 test decisions agree with the paper; largest |t(ours) − t(paper)| = 0.49.**
 
@@ -433,8 +440,8 @@ Disagreements:
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | – | – | – | 6/6 |
-| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | – | – | – | 4/6 |
+| ∗ reranker − Kev isolated | **+25.1** | **+30.8** | **+9.9** | **+19.6** | **+7.9** | **+2.3** | – | **+8.1** | – | 7/7 |
+| † Kev isolated − untuned | **-18.5** | **-18.8** | -0.3 | **-11.0** | **+5.7** | -0.1 | – | **-2.0** | – | 5/7 |
 
 
 #### Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)
@@ -637,12 +644,12 @@ Per collection, ρ(−1) / ρ(0) / ρ(+1):
 | Kev-0.6B joint vs Kev-0.6B isolated | 0.11 / 0.07 / 0.04 | 0.09 / 0.04 / 0.02 | -0.01 / -0.01 / -0.03 | -0.02 / -0.01 / -0.01 | 0.00 / -0.02 / -0.02 | 0.01 / 0.03 / 0.02 | 0.04 / 0.01 / -0.01 |
 | Kev-8B joint vs Kev-8B isolated | 0.13 / 0.48 / 0.09 | 0.15 / 0.42 / 0.10 | 0.15 / 0.25 / 0.09 | 0.09 / 0.14 / 0.06 | 0.02 / 0.06 / 0.02 | 0.06 / 0.07 / 0.06 | 0.07 / 0.30 / 0.05 |
 | null: Kev-8B isolated vs Qwen3-8B (untuned) | 0.12 / 0.73 / 0.12 | 0.16 / 0.73 / 0.16 | 0.19 / 0.78 / 0.19 | 0.15 / 0.64 / 0.16 | 0.12 / 0.47 / 0.12 | 0.10 / 0.49 / 0.08 | 0.10 / 0.65 / 0.10 |
-| Kev-0.6B joint, reversed order vs Kev-0.6B isolated | 0.07 / 0.09 / 0.13 | 0.07 / 0.09 / 0.11 | 0.04 / 0.05 / 0.04 | pending | pending | pending | pending |
-| Kev-8B joint, reversed order vs Kev-8B isolated | 0.11 / 0.48 / 0.19 | 0.14 / 0.49 / 0.20 | 0.04 / 0.21 / 0.08 | pending | pending | pending | pending |
+| Kev-0.6B joint, reversed order vs Kev-0.6B isolated | 0.07 / 0.09 / 0.13 | 0.07 / 0.09 / 0.11 | 0.04 / 0.05 / 0.04 | not run | not run | not run | not run |
+| Kev-8B joint, reversed order vs Kev-8B isolated | 0.11 / 0.48 / 0.19 | 0.14 / 0.49 / 0.20 | 0.04 / 0.21 / 0.08 | not run | not run | not run | not run |
 
 #### (iv) Window sweep: nDCG@10 (×100) vs candidates per state k
 
-k = 1 is isolated mode and k = 100 joint mode (existing runs; on SciFact restricted to the same 100 sampled queries, seed 42). rev: joint state with the candidates in reversed BM25 order. Runs still on the GPU queue show "pending" and fill in on the next run of this script.
+k = 1 is isolated mode and k = 100 joint mode (existing runs; on SciFact restricted to the same 100 sampled queries, seed 42). rev: joint state with the candidates in reversed BM25 order.
 
 | Model | Collection | k=1 | k=2 | k=5 | k=10 | k=25 | k=50 | k=100 | rev |
 |---|---|---|---|---|---|---|---|---|---|
@@ -676,7 +683,7 @@ Position bias inside a state: mean per-query Spearman ρ(position in the state, 
 - Kev-0.6B is already broken at TREC DL length: gap by tokens/state <8k -2.8 (n=77, joint/isolated 0.92); 8-16k -14.6 (n=505, joint/isolated 0.42); 16-32k -16.5 (n=35, joint/isolated 0.50); >32k -8.6 (n=587, joint/isolated 0.46); within collections -0.1 [-1.2, +1.1] per doubling. Only the <8k bin is close to isolated, and it consists of NFCorpus queries with a handful of candidates (mean 6 per state), where reranking has little room. This is consistent with the ≤ 7,552-token training states the paper quotes from the Kev-0.8B/4B model cards.
 - Position: Kev-0.6B favours the later candidates of a state. In joint mode its mean P rises from ranks 1-10 to 91-100 (relevant 0.728 → 0.756, non-relevant 0.709 → 0.743) while isolated it falls (non-relevant 0.794 → 0.762), and its within-query AUC is at chance (0.502 / 0.522 in positions 1-50 / 51-100, isolated 0.621 / 0.607). The window runs make it plain: with k = 5 on SciF 88% of the top-10 slots go to the last ~30% of each state (isolated 37%), ρ(position, P) +0.67 vs -0.02 isolated, nDCG@10 0.0. Reversing the candidate order, which puts the BM25 top at the end of the state, turns the bias into a BM25 prior: Kev-0.6B joint reversed DL19 41.9 (forward 23.1, isolated 35.3), DL20 35.7 (forward 15.1, isolated 30.5), COVID 55.0 (forward 36.8, isolated 56.1), SciF 45.1 (forward 4.7, isolated 16.6). Kev-8B in full joint mode keeps ρ(position, P) negative (DL19 -0.20 vs -0.25 isolated, DL20 -0.15 vs -0.30 isolated, COVID -0.26 vs -0.17 isolated, SciF -0.08 vs -0.25 isolated); its joint loss is spread over all positions (AUC 0.799 / 0.786 isolated vs 0.678 / 0.665 joint) and falls on the relevant passages (mean P in ranks 1-10 0.607 → 0.391, non-relevant 0.229 → 0.233).
 - Lag test: the joint answer for D_i mostly loses D_i's own signal (ρ(0) far below the null), and what it keeps leans towards the document before it in the state. Null pair (two isolated scorers): ρ(−1) / ρ(0) / ρ(+1) = 0.135 / 0.641 / 0.133, symmetric. Kev-0.6B ρ(−1) / ρ(0) / ρ(+1) = 0.033 / 0.018 / 0.001, asymmetry ρ(−1) − ρ(+1) above the null by +0.030 [+0.018, +0.042], partial ρ with the preceding document above the null by -0.009 [-0.025, +0.005]; Kev-8B ρ(−1) / ρ(0) / ρ(+1) = 0.095 / 0.245 / 0.067, asymmetry ρ(−1) − ρ(+1) above the null by +0.027 [+0.014, +0.040], partial ρ with the preceding document above the null by +0.024 [+0.009, +0.038]. With the candidate order reversed the asymmetry changes sign, so the leak follows the order of the state, not BM25 adjacency: Kev-0.6B joint (DL19,DL20,COVID): asym excess over the null -0.033 [-0.053, -0.014] reversed vs +0.057 [+0.033, +0.080] forward; ρ with the isolated P of the document before D_i in the state vs of D_i itself: forward ρ(−1) 0.066 vs ρ(0) 0.037, reversed ρ(+1) 0.096 vs ρ(0) 0.077; Kev-8B joint (DL19,DL20,COVID): asym excess over the null -0.058 [-0.080, -0.034] reversed vs +0.051 [+0.027, +0.075] forward; ρ with the isolated P of the document before D_i in the state vs of D_i itself: forward ρ(−1) 0.142 vs ρ(0) 0.381, reversed ρ(+1) 0.155 vs ρ(0) 0.392.
-- Window sweep (nDCG@10 by candidates per state; 48 of 48 sweep/rev cells finished, the rest pending): Kev-0.6B DL19: k=1 35.3, k=2 40.1, k=5 40.0, k=10 33.6, k=25 28.3, k=50 22.9, k=100 23.1, rev 41.9; Kev-0.6B DL20: k=1 30.5, k=2 36.1, k=5 34.2, k=10 28.3, k=25 22.4, k=50 20.2, k=100 15.1, rev 35.7; Kev-0.6B COVID: k=1 56.1, k=2 45.3, k=5 39.6, k=10 39.4, k=25 39.9, k=50 36.1, k=100 36.8, rev 55.0; Kev-0.6B SciF: k=1 16.6, k=2 6.0, k=5 0.0, k=10 0.0, k=25 0.2, k=50 0.6, k=100 4.7, rev 45.1; Kev-8B DL19: k=1 69.0, k=2 68.3, k=5 70.2, k=10 68.3, k=25 65.9, k=50 64.2, k=100 62.7, rev 59.9; Kev-8B DL20: k=1 63.1, k=2 61.7, k=5 61.1, k=10 62.1, k=25 60.7, k=50 60.2, k=100 55.2, rev 53.1; Kev-8B COVID: k=1 80.6, k=2 76.6, k=5 79.9, k=10 80.5, k=25 76.2, k=50 64.1, k=100 53.1, rev 56.3; Kev-8B SciF: k=1 70.7, k=2 66.9, k=5 64.8, k=10 60.1, k=25 52.0, k=50 38.4, k=100 19.4, rev 59.5.
+- Window sweep (nDCG@10 by candidates per state; 48 of 48 sweep/rev cells finished): Kev-0.6B DL19: k=1 35.3, k=2 40.1, k=5 40.0, k=10 33.6, k=25 28.3, k=50 22.9, k=100 23.1, rev 41.9; Kev-0.6B DL20: k=1 30.5, k=2 36.1, k=5 34.2, k=10 28.3, k=25 22.4, k=50 20.2, k=100 15.1, rev 35.7; Kev-0.6B COVID: k=1 56.1, k=2 45.3, k=5 39.6, k=10 39.4, k=25 39.9, k=50 36.1, k=100 36.8, rev 55.0; Kev-0.6B SciF: k=1 16.6, k=2 6.0, k=5 0.0, k=10 0.0, k=25 0.2, k=50 0.6, k=100 4.7, rev 45.1; Kev-8B DL19: k=1 69.0, k=2 68.3, k=5 70.2, k=10 68.3, k=25 65.9, k=50 64.2, k=100 62.7, rev 59.9; Kev-8B DL20: k=1 63.1, k=2 61.7, k=5 61.1, k=10 62.1, k=25 60.7, k=50 60.2, k=100 55.2, rev 53.1; Kev-8B COVID: k=1 80.6, k=2 76.6, k=5 79.9, k=10 80.5, k=25 76.2, k=50 64.1, k=100 53.1, rev 56.3; Kev-8B SciF: k=1 70.7, k=2 66.9, k=5 64.8, k=10 60.1, k=25 52.0, k=50 38.4, k=100 19.4, rev 59.5.
 
 ### 5.6 The paper's RQ2 statistics (fixed cutoff, count) and calibration by grade
 
@@ -804,7 +811,7 @@ Judged pairs only (cdm.evaluation.calibration, 15 bins). The paper scores every 
 
 ### 5.7 Rerank depth, BM25 fusion, agreement, cost
 
-Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 13:15 UTC; 900 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
+Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 13:37 UTC; 909 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
 
 #### (a) Rerank depth
 
@@ -846,7 +853,7 @@ nDCG@10 ×100 when only the BM25 top-k is reranked by the stored score and the r
 | Qwen3-Reranker-8B, web instr. | 47.9 | 53.0 | 55.4 | 57.4 | 59.4 | 100 | +0.0 | 1/9 |
 | Qwen3-Reranker-8B, task instr. | 49.4 | 55.2 | 57.9 | 60.2 | 62.8 | 100 | +0.0 | 0/9 |
 
-Parity check: k = 100 reproduces the stored perquery.csv for all 900 configurations (max |Δ nDCG@10| = 1.1e-16).
+Parity check: k = 100 reproduces the stored perquery.csv for all 909 configurations (max |Δ nDCG@10| = 1.1e-16).
 
 #### (b) Fusion with BM25
 
@@ -1080,13 +1087,39 @@ All rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv
 
 ## 6. How to rerun
 
+The scripts in `repro/` were written for this cluster. They hard-code the work directory
+(`W=/lustre/.../hanning/cs291a_work`), this repo's path, the Slurm account (`nvr_elm_llm`), the partitions and two
+excluded nodes. Edit those first. Every GPU script runs one 8-way sharded configuration list; `update_results.sh`
+merges finished shards and rebuilds every table and figure.
+
 ```bash
-W=<work dir>; git clone https://github.com/KanishkaGD/decision-rerank $W/decision-rerank
+# 0. Code: the authors' repo at the paper's commit + our patch (sharding, datasets, questions, offline loading).
+git clone https://github.com/KanishkaGD/decision-rerank $W/decision-rerank
 git -C $W/decision-rerank checkout c1d5442 && git -C $W/decision-rerank apply $PWD/repro/decision-rerank.patch
-# environment: repro/setup_env.sbatch; weights: repro/setup_models.sbatch (+ repro/fetch_repo.py, repro/pdl.py)
+# 1. Environment (Python 3.12 venv at $W/venv, versions of the authors' requirements-frozen.txt, torch 2.14.1+cu126)
+sbatch repro/setup_env.sbatch
+#    Java: jdk4py==21.0.8.2 wheel unpacked to $W/jdk4py (JAVA_HOME in repro/env.sh), then patch Pyserini:
+patch -d $W/venv/lib/python3.12/site-packages -p1 < repro/pyserini_jvm.patch
+#    Qwen3.5 models need flash-linear-attention 0.5.2 in $W/pyext/fla (setup_q35.sbatch installs it)
+# 2. Weights (parallel ranged downloads, linked into the HF cache at the pinned revisions; repro/fetch_repo.py, pdl.py)
+#    Qwen3-0.6B, Qwen3-8B and Qwen3-Reranker-0.6B were local copies linked with repro/link_hf_cache.sh;
+#    otherwise: python repro/fetch_repo.py Qwen/Qwen3-0.6B c1899de... $MODELS/Qwen3-0.6B (same for the others)
+sbatch repro/setup_models.sbatch   # Kev-0.6B/8B, Qwen3-*-Base, Qwen3-Reranker-8B shards
+sbatch repro/setup_q35.sbatch      # Qwen3.5, Prism, Kev-0.8B/4B/9B (+ Base), Clef-Flash, fla
+sbatch repro/fetch_27b.sbatch; sbatch repro/fetch_clef.sbatch; sbatch repro/fetch_scale.sbatch
+# 3. First stage (indexes prefetched with repro/prefetch_indexes.py)
 sbatch -J bm25 repro/first_stage.sbatch "dl19 dl20 trec-covid nfcorpus scifact touche dbpedia"
-sbatch -p batch -t 04:00:00 -J g1 repro/rerank_node.sbatch "qwen3-reranker-0.6b:none kev-0.6b-isolated:answer" "dl19 dl20"
-repro/update_results.sh   # merge finished shards, rebuild results/*.md
+sbatch -J bm25-ext repro/first_stage.sbatch "nq hotpotqa fiqa arguana quora scidocs fever climate-fever cqadupstack-android ..."
+sbatch repro/dl2x_first_stage.sbatch   # TREC DL 2021-2023: official top-100 pools + msmarco-v2-passage texts
+# 4. Reranking: 8-task 1-GPU arrays, "SYSTEM:PHRASINGS" specs x datasets ("nq:500" = seeded 500-query sample)
+D10="dl19 dl20 dl21 dl22 dl23 trec-covid nfcorpus scifact touche dbpedia"
+sbatch -p batch -t 04:00:00 -J qwen3 repro/rerank_shard.sbatch "qwen3-reranker-0.6b:none qwen3-0.6b-prompted-answer:none kev-0.6b-isolated:answer,s1rank kev-0.6b-joint:answer" "$D10"
+sbatch -p batch -t 04:00:00 -J q35 repro/rerank_shard_q35.sbatch "qwen3.5-0.8b-prompted-answer:none prism-0.8b:none kev-0.8b-isolated:answer" "$D10"
+sbatch -p batch -t 04:00:00 -J ext repro/rerank_shard.sbatch "qwen3-reranker-8b:none qwen3-reranker-8b-task:none" "$(cat repro/ext_tokens.txt)"
+sbatch -J rerun repro/rerun_shards.sbatch clef-joint answer touche 1 "1 2"   # re-run single shards (e.g. after OOM)
+# 5. System Two (vLLM 0.19.1 container): repro/system_two.sbatch
+# 6. Merge, tables, analyses, figures, README
+repro/update_results.sh
 ```
 
 ## 7. Status log
@@ -1112,15 +1145,16 @@ repro/update_results.sh   # merge finished shards, rebuild results/*.md
 | 2026-12-03 10:11 | Extensions launched (planned by a 3-lens design workflow): DL21–23 for every system (full 10-collection Tables 1/3/4); task wording on the paper's BEIR sets; Kev joint with the S1Rank question (last missing Qwen3 rows of Table 4); a question-strictness ladder (related / answer / exact + 2 paraphrases) for calibration; joint-collapse mechanism (window sweep k = 2…50, reversed order); Qwen3.5 triplets (untuned / Kev / Prism / Clef-Flash at 0.8B, 4B, 9B) and a scale curve of untuned Qwen3 judges (1.7B–32B) — weights downloading. CPU analyses (RQ2 cutoff/count check, joint anatomy, rerank depth, fusion, agreement, cost) running in parallel. |
 | 2026-12-03 10:23 | TREC DL 2021–2023 first stage reproduces the paper exactly (official top-100: 44.58 / 26.92 / 26.24). All in-scope systems now running on DL21–23. Qwen3.5 stack ready (flash-linear-attention side-install; smoke: untuned Qwen3.5-0.8B DL19 45.8 vs paper 46.0) and launched: untuned Qwen3.5-0.8B/4B/9B, Kev-0.8B/4B/9B (joint+isolated), Prism-0.8B/4B/9B, Clef-Flash on 10 collections. Scale curve (Qwen3-1.7B/4B/14B/30B-A3B/32B + Base/bf16 controls) launched. ~100 GPUs busy. |
 | 2026-12-03 10:25 | Task wording on the paper's own BEIR sets done (section 5.1): MTEB instructions help Qwen3-Reranker-0.6B on 4 of 5 sets (Touché +7.8) and Qwen3-Reranker-8B on 3 of 5; the SciFact evidence question helps Kev-0.6B (+5.3) but hurts untuned Qwen3-8B (−3.1). 21 arrays (~160 GPUs) running: DL21–23, ladder, window sweep, Qwen3.5 triplets, scale curve. |
-| 2026-12-03 10:53 | **Paper's full 10-collection Table 1 reproduced** for both Qwen3 triplets (DL21–23 added; Avg10 equal to the paper for all 8 rows + S1Rank-question rows) and most of the Qwen3.5 triplets (untuned Qwen3.5-0.8B/4B/9B, Prism-0.8B/4B/9B, Clef-Flash joint: Avg10 = paper; Kev-0.8B/4B/9B and Clef-Flash isolated on 5 DL sets so far, all within ±0.5). CPU analyses added (sections 5.4–5.6, independently verified): RQ2 cutoff/count statistics and all 42 paired t-tests agree with the paper; calibration follows the grade the question names; Kev joint collapse has two mechanisms (8B: state length, −4.4 nDCG per doubling; 0.6B: bias to late state positions — reversing the order lifts DL19 from 23.1 to 41.9). |
-| 2026-12-03 10:55 | Scale curve done (section 5.3, fig 6): untuned Qwen3 plateaus at 50–54 Avg10 from 4B to 32B and never reaches the 0.6B reranker (56.1); Base 8B with a completion prompt 44.1, bf16 = fp32. Ladder (5.2): for the 8B models ECE at grade ≥ 2 falls monotonically with question strictness (Kev-8B isolated: related 0.328 → S1Rank 0.251 → answer 0.123 → exact 0.075) while nDCG barely moves. Launched: ladder on DL21–23 and the paper's 27B row (untuned Qwen3.8-27B, Kev-27B joint/isolated; weights downloading). |
+| 2026-12-03 10:53 | **Paper's full 10-collection Table 1 reproduced** for both Qwen3 triplets (DL21–23 added; Avg10 equal to the paper for all 8 rows + S1Rank-question rows) and most of the Qwen3.5 triplets (untuned Qwen3.5-0.8B/4B/9B, Prism-0.8B/4B/9B, Clef-Flash joint: Avg10 = paper; Kev-0.8B/4B/9B and Clef-Flash isolated on 5 DL sets so far, all within ±0.5). CPU analyses added (now sections 5.5–5.7, independently verified): RQ2 cutoff/count statistics and all 42 paired t-tests agree with the paper; calibration follows the grade the question names; Kev joint collapse has two mechanisms (8B: state length, −4.4 nDCG per doubling; 0.6B: bias to late state positions — reversing the order lifts DL19 from 23.1 to 41.9). |
+| 2026-12-03 10:55 | Scale curve done (section 5.3, fig 6): untuned Qwen3 plateaus at 50–54 Avg10 from 4B to 32B and never reaches the 0.6B reranker (56.1); Base 8B with a completion prompt 44.1, bf16 = fp32. Ladder (5.2): for Kev-8B isolated and untuned Qwen3-8B, ECE at grade ≥ 2 falls monotonically with question strictness (Kev-8B isolated on DL19/20: related 0.328 → S1Rank 0.251 → answer 0.123 → exact 0.075) while nDCG barely moves; not monotonic for Kev-8B joint or Qwen3-Reranker-8B. Launched: ladder on DL21–23 and the paper's 27B row (untuned Qwen3.8-27B, Kev-27B joint/isolated; weights downloading). |
 | 2026-12-03 11:00 | Checkpoint: 31 more configurations merged (Qwen3.5 Kev rows, ladder, window sweep); tables, analyses and figures regenerated. Running: Kev-0.8B/4B/9B (joint+isolated), Kev-8B joint S1Rank question, ladder on DL21–23, Kev-0.6B joint on the extension; 27B weights downloading. |
 | 2026-12-03 11:05 | Launched the paper's 27B row (untuned Qwen3.8-27B, Kev-27B isolated + joint, bf16) and a graded-relevance extension: untuned Qwen3-0.6B/8B read the digit logits 0–3 after a prompt with the TREC DL grade definitions, and Kev-0.6B/8B answer a native Score question with the same four levels (rank by expected grade; P(relevant) = P(grade ≥ threshold)). |
 | 2026-12-03 11:32 | **All Qwen3.5 rows of the paper's Table 1 reproduced** (untuned / Kev-0.8B/4B/9B joint+isolated / Clef-Flash joint+isolated / Prism-0.8B/4B/9B: every 10-collection average within ±0.1 of the paper). Untuned Qwen3.8-27B 56.5 vs paper 56.4; Kev-27B running. Ladder now on DL19–23; Kev-8B joint S1Rank question done. |
-| 2026-12-03 11:34 | Statistics upgraded to the paper's 10 collections: the paper's value lies inside our query-bootstrap 95% CI in every finished cell, and **all 160 paired t-test decisions the paper released (16 system pairs × 10 collections, Holm over 10) agree with ours** (max \|Δt\| 0.37). Launched the Qwen3.5 backbones (untuned, Kev isolated, Prism) and untuned Qwen3.8-27B on the 9 extension sets; a System One vs System Two (thinking) experiment for Qwen3-8B on DL19/20 is being built. |
-| 2026-12-03 11:51 | System One vs System Two (section 5.8): letting untuned Qwen3-8B think before the yes/no readout (vLLM, greedy, all 9,700 DL19/20 pairs) does not help ranking (DL19 67.3 → 64.9, DL20 63.7 → 63.0, n.s.), though yes/no accuracy (75.6 → 79.0 %) and ECE improve slightly; after thinking 98 % of P(yes) are < 0.01 or > 0.99, so the score loses ranking information. |
-| 2026-12-03 12:05 | **27B row**: untuned Qwen3.8-27B 56.5 (paper 56.4) and Kev-27B joint 60.1 (paper 60.1) reproduced — the paper's one decision fine-tune that beats its base; Kev-27B isolated finishing. Graded 0–3: Kev-8B Score question 53.8 vs 51.7 yes/no. Ladder ECE now over TREC DL 2019–2023 (where comparable it equals the paper's Table 4: Kev-8B isolated answer 0.154 / S1Rank 0.283, untuned Qwen3-8B 0.231 / 0.383); 'exact' is best calibrated for every 8B model (Kev-8B isolated 0.094). Draft slide content in `notes/slides_17_18.md`. |
+| 2026-12-03 11:34 | Statistics upgraded to the paper's 10 collections: the paper's value lies inside our query-bootstrap 95% CI in every finished cell, and **all 160 paper's-question t-test decisions released for the systems finished then (16 system pairs × 10 collections, Holm over 10) agree with ours** (max \|Δt\| 0.37). Launched the Qwen3.5 backbones (untuned, Kev isolated, Prism) and untuned Qwen3.8-27B on the 9 extension sets; a System One vs System Two (thinking) experiment for Qwen3-8B on DL19/20 is being built. |
+| 2026-12-03 11:51 | System One vs System Two (section 5.8): letting untuned Qwen3-8B think before the yes/no readout (vLLM, greedy, all 9,700 DL19/20 pairs) does not help ranking (512-token budget, same pipeline: DL19 67.2 → 64.8, DL20 63.7 → 63.0, n.s.), though yes/no accuracy (75.6 → 79.0 %) and ECE improve slightly; after thinking 98 % of P(yes) are < 0.01 or > 0.99, so the score loses ranking information. |
+| 2026-12-03 12:05 | **27B row**: untuned Qwen3.8-27B 56.5 (paper 56.4) and Kev-27B joint 60.1 (paper 60.1) reproduced — the paper's one decision fine-tune that beats its base; Kev-27B isolated finishing. Graded 0–3: Kev-8B Score question 53.8 vs 51.7 yes/no. Ladder ECE now over TREC DL 2019–2023 (where comparable it equals the paper's Table 4: Kev-8B isolated answer 0.154 / S1Rank 0.283, untuned Qwen3-8B 0.231 / 0.383); 'exact' is best calibrated for Kev-8B isolated (0.094), untuned Qwen3-8B and Qwen3-Reranker-8B, but not for Kev-8B joint. Draft slide content in `notes/slides_17_18.md`. |
 | 2026-12-03 12:08 | Kev-27B isolated 59.0 (paper 59.0): every released-model row of Table 1 is now reproduced except the 27B Clef (downloading; runs queued). Key findings rewritten with the final reproduction numbers. |
 | 2026-12-03 12:32 | Checkpoint: Clef (27B) joint + isolated running on 10 collections; extension runs for the Qwen3.5 backbones and Qwen3.8-27B mostly done (Kev-4B/9B isolated slow on the PyTorch conv fallback, will be partial). Tables regenerated. |
 | 2026-12-03 13:03 | Clef (27B) isolated reproduced (Avg10 54.1 vs paper 53.9); Clef joint matches on 9 of 10 collections (within ±0.6), Touché shards ran out of GPU memory (27B bf16, 16k-token states, batch 8) and are being re-run with batch 1. Remaining: Kev-4B/9B isolated on the extension (partial). |
 | 2026-12-03 13:15 | **Every released model of the paper's Table 1 reproduced**, incl. Clef (27B) joint 54.8 (= paper) after re-running the out-of-memory Touché shards with batch 1. Final checks: paper value inside our 95% CI in 330 of 330 cells; 188 of 190 released significance decisions agree (the 2 others are borderline 27B bf16 tests). |
+| 2026-12-03 13:37 | Independent review of the README and slide draft (2 verifier agents, 199 claims checked): 29 issues fixed — over-generalisations (windows of 2–5 only beat isolated on DL19/20; calibration-follows-the-question only for Kev-8B isolated and untuned Qwen3-8B; S1Rank ablation only for Qwen3-0.6B/8B; task questions only for the Qwen3 systems), precise statistics wording (188/190 = all paper's-question tests of the systems we reran; ECE ≤ 0.001 except Clef 27B), unrounded deltas, System Two at the 512-token budget, scale revisions pinned (Qwen3-4B/14B/32B), the Pyserini in-place change shipped as `repro/pyserini_jvm.patch`, and a complete rerun section. |

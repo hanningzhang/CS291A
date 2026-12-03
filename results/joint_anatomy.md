@@ -91,7 +91,7 @@ Within-query AUC (a relevant candidate scored above a non-relevant one of the sa
 | Kev-0.6B joint vs Kev-0.6B isolated | -0.011 [-0.021, 0.000] | -0.003 [-0.013, 0.007] | 0.033 [0.021, 0.044] | 0.018 [0.008, 0.027] | 0.001 [-0.010, 0.011] | 0.002 [-0.008, 0.013] | -0.001 [-0.010, 0.008] | +0.032 [+0.023, +0.041] |
 | Kev-8B joint vs Kev-8B isolated | 0.037 [0.025, 0.050] | 0.048 [0.036, 0.059] | 0.095 [0.081, 0.109] | 0.245 [0.229, 0.261] | 0.067 [0.054, 0.079] | 0.061 [0.049, 0.074] | 0.052 [0.040, 0.064] | +0.029 [+0.019, +0.038] |
 | null: Kev-8B isolated vs Qwen3-8B (untuned) | 0.092 [0.080, 0.103] | 0.091 [0.079, 0.103] | 0.135 [0.121, 0.148] | 0.641 [0.629, 0.653] | 0.133 [0.120, 0.146] | 0.092 [0.080, 0.106] | 0.093 [0.080, 0.106] | +0.002 [-0.007, +0.010] |
-| Kev-0.6B joint, reversed order vs Kev-0.6B isolated | pending | pending | pending | pending | pending | pending | pending |  |
+| Kev-0.6B joint, reversed order vs Kev-0.6B isolated (2/7 sets: DL19,DL20) | 0.049 [0.021, 0.079] | 0.056 [0.026, 0.088] | 0.072 [0.042, 0.099] | 0.090 [0.063, 0.119] | 0.123 [0.094, 0.155] | 0.068 [0.040, 0.097] | 0.059 [0.032, 0.092] | -0.052 [-0.073, -0.031] |
 | Kev-8B joint, reversed order vs Kev-8B isolated | pending | pending | pending | pending | pending | pending | pending |  |
 
 Partial Spearman of the first model's P(D_i) with the second's P(D_{i+s}) given the second's own P(D_i): what a neighbour's isolated judgement adds beyond the document's own.
@@ -101,7 +101,7 @@ Partial Spearman of the first model's P(D_i) with the second's P(D_{i+s}) given 
 | Kev-0.6B joint vs Kev-0.6B isolated | -0.010 [-0.021, +0.000] | -0.003 [-0.014, +0.007] | +0.033 [+0.022, +0.043] | +0.000 [-0.010, +0.010] | +0.001 [-0.009, +0.012] | -0.001 [-0.011, +0.008] |
 | Kev-8B joint vs Kev-8B isolated | +0.013 [+0.002, +0.023] | +0.026 [+0.016, +0.036] | +0.066 [+0.055, +0.078] | +0.030 [+0.020, +0.040] | +0.041 [+0.031, +0.052] | +0.027 [+0.017, +0.037] |
 | null: Kev-8B isolated vs Qwen3-8B (untuned) | +0.032 [+0.023, +0.041] | +0.027 [+0.018, +0.036] | +0.042 [+0.032, +0.052] | +0.039 [+0.030, +0.048] | +0.027 [+0.017, +0.036] | +0.035 [+0.025, +0.045] |
-| Kev-0.6B joint, reversed order vs Kev-0.6B isolated | pending | pending | pending | pending | pending | pending | 
+| Kev-0.6B joint, reversed order vs Kev-0.6B isolated (2/7 sets: DL19,DL20) | +0.042 [+0.016, +0.070] | +0.052 [+0.024, +0.081] | +0.067 [+0.039, +0.092] | +0.119 [+0.092, +0.150] | +0.063 [+0.036, +0.090] | +0.053 [+0.028, +0.081] |
 | Kev-8B joint, reversed order vs Kev-8B isolated | pending | pending | pending | pending | pending | pending | 
 
 Excess over the null pair on the same collections (pair − null, paired query bootstrap): ρ(0), partial ρ at s = −1 and s = +1, asym. The forward joint runs are repeated on the collections of the reversed-order runs.
@@ -110,7 +110,8 @@ Excess over the null pair on the same collections (pair − null, paired query b
 |---|---|---|---|---|---|
 | Kev-0.6B joint vs Kev-0.6B isolated | all 7 | -0.623 [-0.639, -0.607] | -0.009 [-0.025, +0.005] | -0.039 [-0.053, -0.026] | +0.030 [+0.018, +0.042] |
 | Kev-8B joint vs Kev-8B isolated | all 7 | -0.396 [-0.413, -0.380] | +0.024 [+0.009, +0.038] | -0.009 [-0.022, +0.004] | +0.027 [+0.014, +0.040] |
-| Kev-0.6B joint, reversed order vs Kev-0.6B isolated | | pending | | | |
+| Kev-0.6B joint vs Kev-0.6B isolated | DL19,DL20 | -0.671 [-0.702, -0.639] | +0.052 [+0.015, +0.088] | -0.025 [-0.057, +0.006] | +0.074 [+0.044, +0.103] |
+| Kev-0.6B joint, reversed order vs Kev-0.6B isolated | DL19,DL20 | -0.640 [-0.679, -0.599] | +0.016 [-0.020, +0.050] | +0.064 [+0.029, +0.100] | -0.048 [-0.073, -0.023] |
 | Kev-8B joint, reversed order vs Kev-8B isolated | | pending | | | |
 
 Per collection, ρ(−1) / ρ(0) / ρ(+1):
@@ -120,7 +121,7 @@ Per collection, ρ(−1) / ρ(0) / ρ(+1):
 | Kev-0.6B joint vs Kev-0.6B isolated | 0.11 / 0.07 / 0.04 | 0.09 / 0.04 / 0.02 | -0.01 / -0.01 / -0.03 | -0.02 / -0.01 / -0.01 | 0.00 / -0.02 / -0.02 | 0.01 / 0.03 / 0.02 | 0.04 / 0.01 / -0.01 |
 | Kev-8B joint vs Kev-8B isolated | 0.13 / 0.48 / 0.09 | 0.15 / 0.42 / 0.10 | 0.15 / 0.25 / 0.09 | 0.09 / 0.14 / 0.06 | 0.02 / 0.06 / 0.02 | 0.06 / 0.07 / 0.06 | 0.07 / 0.30 / 0.05 |
 | null: Kev-8B isolated vs Qwen3-8B (untuned) | 0.12 / 0.73 / 0.12 | 0.16 / 0.73 / 0.16 | 0.19 / 0.78 / 0.19 | 0.15 / 0.64 / 0.16 | 0.12 / 0.47 / 0.12 | 0.10 / 0.49 / 0.08 | 0.10 / 0.65 / 0.10 |
-| Kev-0.6B joint, reversed order vs Kev-0.6B isolated | pending | pending | pending | pending | pending | pending | pending |
+| Kev-0.6B joint, reversed order vs Kev-0.6B isolated | 0.07 / 0.09 / 0.13 | 0.07 / 0.09 / 0.11 | pending | pending | pending | pending | pending |
 | Kev-8B joint, reversed order vs Kev-8B isolated | pending | pending | pending | pending | pending | pending | pending |
 
 ## (iv) Window sweep: nDCG@10 (×100) vs candidates per state k
@@ -129,22 +130,35 @@ k = 1 is isolated mode and k = 100 joint mode (existing runs; on SciFact restric
 
 | Model | Collection | k=1 | k=2 | k=5 | k=10 | k=25 | k=50 | k=100 | rev |
 |---|---|---|---|---|---|---|---|---|---|
-| Kev-0.6B | DL19 | 35.3 | 40.1 | 40.0 | 33.6 | 28.3 | 22.9 | 23.1 | pending |
-| Kev-0.6B | DL20 | 30.5 | 36.1 | 34.2 | 28.3 | 22.4 | 20.2 | 15.1 | pending |
-| Kev-0.6B | COVID | 56.1 | pending | pending | pending | pending | pending | 36.8 | pending |
-| Kev-0.6B | SciF (s100) | 16.6 | pending | pending | 0.0 | pending | pending | 4.7 | pending |
-| Kev-0.6B | mean of 4 | 34.6 | pending | pending | pending | pending | pending | 19.9 | pending |
+| Kev-0.6B | DL19 | 35.3 | 40.1 | 40.0 | 33.6 | 28.3 | 22.9 | 23.1 | 41.9 |
+| Kev-0.6B | DL20 | 30.5 | 36.1 | 34.2 | 28.3 | 22.4 | 20.2 | 15.1 | 35.7 |
+| Kev-0.6B | COVID | 56.1 | 45.3 | 39.6 | 39.4 | 39.9 | 36.1 | 36.8 | pending |
+| Kev-0.6B | SciF (s100) | 16.6 | 6.0 | 0.0 | 0.0 | 0.2 | pending | 4.7 | pending |
+| Kev-0.6B | mean of 4 | 34.6 | 31.9 | 28.4 | 25.3 | 22.7 | pending | 19.9 | pending |
 | Kev-8B | DL19 | 69.0 | 68.3 | 70.2 | pending | pending | pending | 62.7 | pending |
-| Kev-8B | DL20 | 63.1 | 61.7 | pending | pending | pending | pending | 55.2 | pending |
-| Kev-8B | COVID | 80.6 | pending | pending | pending | pending | pending | 53.1 | pending |
-| Kev-8B | SciF (s100) | 70.7 | pending | pending | pending | pending | pending | 19.4 | pending |
-| Kev-8B | mean of 4 | 70.8 | pending | pending | pending | pending | pending | 47.6 | pending |
+| Kev-8B | DL20 | 63.1 | 61.7 | 61.1 | pending | pending | pending | 55.2 | pending |
+| Kev-8B | COVID | 80.6 | 76.6 | pending | pending | pending | pending | 53.1 | pending |
+| Kev-8B | SciF (s100) | 70.7 | 66.9 | pending | pending | pending | pending | 19.4 | pending |
+| Kev-8B | mean of 4 | 70.8 | 68.4 | pending | pending | pending | pending | 47.6 | pending |
+
+Position bias inside a state: mean per-query Spearman ρ(position in the state, P), run / isolated mode under the same positions (> 0: later candidates of a state get higher P; relevance alone makes it ≤ 0, noise 0), and in brackets the share of top-10 slots held by candidates in the last ~30% of their state (the last one for k = 2), run / isolated; with no position preference it is about 30% (50% for k = 2) minus the pull of relevance towards early BM25 ranks.
+
+| Model | Collection | k=2 | k=5 | k=10 | k=25 | k=50 | k=100 | rev |
+|---|---|---|---|---|---|---|---|---|
+| Kev-0.6B | DL19 | -0.14 / -0.01 (45% / 49%) | +0.11 / +0.03 (51% / 43%) | +0.17 / +0.01 (50% / 29%) | +0.17 / -0.01 (56% / 32%) | +0.12 / -0.06 (36% / 24%) | +0.14 / -0.09 (45% / 25%) | +0.41 / +0.09 (72% / 37%) |
+| Kev-0.6B | DL20 | -0.14 / +0.00 (47% / 50%) | +0.08 / -0.02 (47% / 35%) | +0.15 / -0.02 (49% / 29%) | +0.15 / -0.04 (51% / 27%) | +0.08 / -0.07 (31% / 22%) | +0.06 / -0.12 (46% / 20%) | +0.42 / +0.12 (71% / 45%) |
+| Kev-0.6B | COVID | +0.32 / -0.02 (82% / 45%) | +0.56 / -0.00 (88% / 42%) | +0.54 / -0.01 (87% / 32%) | +0.41 / -0.03 (89% / 32%) | +0.37 / -0.04 (71% / 26%) | +0.59 / -0.06 (73% / 29%) | pending |
+| Kev-0.6B | SciF (s100) | +0.35 / +0.01 (91% / 50%) | +0.67 / -0.02 (88% / 37%) | +0.62 / -0.01 (91% / 30%) | +0.40 / -0.05 (90% / 29%) | pending | +0.56 / -0.09 (78% / 27%) | pending |
+| Kev-8B | DL19 | -0.11 / +0.02 (38% / 51%) | -0.10 / -0.01 (25% / 39%) | pending | pending | pending | -0.20 / -0.25 (14% / 14%) | pending |
+| Kev-8B | DL20 | -0.09 / +0.00 (39% / 51%) | -0.10 / -0.01 (26% / 36%) | pending | pending | pending | -0.15 / -0.30 (22% / 11%) | pending |
+| Kev-8B | COVID | -0.13 / -0.01 (34% / 50%) | pending | pending | pending | pending | -0.26 / -0.17 (23% / 20%) | pending |
+| Kev-8B | SciF (s100) | +0.28 / +0.01 (68% / 48%) | pending | pending | pending | pending | -0.08 / -0.25 (26% / 15%) | pending |
 
 ## Findings
 
 - Kev-8B degrades with the state length: gap by tokens/state <8k +0.6 (n=77, joint/isolated 1.02); 8-16k -3.5 (n=505, joint/isolated 0.92); 16-32k -14.9 (n=35, joint/isolated 0.74); >32k -36.5 (n=587, joint/isolated 0.33) (wider in every bin). It holds within collections too: -4.4 [-5.7, -3.0] nDCG points per doubling of tokens/state, -14.9 [-22.5, -7.3] at a fixed number of candidates per state. Halving at 64k does not help: the 36 split Touché queries (halves of 34-65k tokens) lose -12.5 vs -13.7 unsplit.
 - Kev-0.6B is already broken at TREC DL length: gap by tokens/state <8k -2.8 (n=77, joint/isolated 0.92); 8-16k -14.6 (n=505, joint/isolated 0.42); 16-32k -16.5 (n=35, joint/isolated 0.50); >32k -8.6 (n=587, joint/isolated 0.46); within collections -0.1 [-1.2, +1.1] per doubling. Only the <8k bin is close to isolated, and it consists of NFCorpus queries with a handful of candidates (mean 6 per state), where reranking has little room. This matches the ≤ 7.6k-token training states the paper cites for the small Kevs.
-- Joint mode loses discrimination at every position rather than late in the state. Within-query AUC (mean of 7, BM25 positions 1-50 / 51-100): Kev-8B isolated 0.799 / 0.786, joint 0.678 / 0.665; Kev-0.6B isolated 0.621 / 0.607, joint 0.502 / 0.522 (chance). For Kev-8B the loss is on the relevant passages: mean P 0.607 → 0.391 in ranks 1-10 while non-relevant ones stay at 0.229 → 0.233, so the rel − non-rel separation falls from +0.378 to +0.158 (ranks 1-10) and +0.333 to +0.092 (91-100).
+- Position: Kev-0.6B favours the later candidates of a state. In joint mode its mean P rises from ranks 1-10 to 91-100 (relevant 0.728 → 0.756, non-relevant 0.709 → 0.743) while isolated it falls (non-relevant 0.794 → 0.762), and its within-query AUC is at chance (0.502 / 0.522 in positions 1-50 / 51-100, isolated 0.621 / 0.607). The window runs make it plain: with k = 5 on SciF 88% of the top-10 slots go to the last ~30% of each state (isolated 37%), ρ(position, P) +0.67 vs -0.02 isolated, nDCG@10 0.0. Kev-8B in full joint mode keeps ρ(position, P) negative (DL19 -0.20 vs -0.25 isolated, DL20 -0.15 vs -0.30 isolated, COVID -0.26 vs -0.17 isolated, SciF -0.08 vs -0.25 isolated); its joint loss is spread over all positions (AUC 0.799 / 0.786 isolated vs 0.678 / 0.665 joint) and falls on the relevant passages (mean P in ranks 1-10 0.607 → 0.391, non-relevant 0.229 → 0.233).
 - Lag test: the joint answer for D_i mostly loses D_i's own signal and leaks only a little from the preceding document. Null pair (two isolated scorers): ρ(−1) / ρ(0) / ρ(+1) = 0.135 / 0.641 / 0.133, symmetric. Kev-0.6B ρ(−1) / ρ(0) / ρ(+1) = 0.033 / 0.018 / 0.001, asymmetry ρ(−1) − ρ(+1) above the null by +0.030 [+0.018, +0.042], partial ρ with the preceding document above the null by -0.009 [-0.025, +0.005]; Kev-8B ρ(−1) / ρ(0) / ρ(+1) = 0.095 / 0.245 / 0.067, asymmetry ρ(−1) − ρ(+1) above the null by +0.027 [+0.014, +0.040], partial ρ with the preceding document above the null by +0.024 [+0.009, +0.038].
-- Window sweep (nDCG@10 by candidates per state; 14 of 48 sweep/rev cells finished, the rest pending): Kev-0.6B DL19: k=1 35.3, k=2 40.1, k=5 40.0, k=10 33.6, k=25 28.3, k=50 22.9, k=100 23.1; Kev-0.6B DL20: k=1 30.5, k=2 36.1, k=5 34.2, k=10 28.3, k=25 22.4, k=50 20.2, k=100 15.1; Kev-0.6B SciF: k=1 16.6, k=10 0.0, k=100 4.7; Kev-8B DL19: k=1 69.0, k=2 68.3, k=5 70.2, k=100 62.7; Kev-8B DL20: k=1 63.1, k=2 61.7, k=100 55.2.
+- Window sweep (nDCG@10 by candidates per state; 27 of 48 sweep/rev cells finished, the rest pending): Kev-0.6B DL19: k=1 35.3, k=2 40.1, k=5 40.0, k=10 33.6, k=25 28.3, k=50 22.9, k=100 23.1, rev 41.9; Kev-0.6B DL20: k=1 30.5, k=2 36.1, k=5 34.2, k=10 28.3, k=25 22.4, k=50 20.2, k=100 15.1, rev 35.7; Kev-0.6B COVID: k=1 56.1, k=2 45.3, k=5 39.6, k=10 39.4, k=25 39.9, k=50 36.1, k=100 36.8; Kev-0.6B SciF: k=1 16.6, k=2 6.0, k=5 0.0, k=10 0.0, k=25 0.2, k=100 4.7; Kev-8B DL19: k=1 69.0, k=2 68.3, k=5 70.2, k=100 62.7; Kev-8B DL20: k=1 63.1, k=2 61.7, k=5 61.1, k=100 55.2; Kev-8B COVID: k=1 80.6, k=2 76.6, k=100 53.1; Kev-8B SciF: k=1 70.7, k=2 66.9, k=100 19.4. Lag test on reversed order: Kev-0.6B joint (DL19,DL20): asym excess over the null -0.048 [-0.073, -0.023] reversed vs +0.074 [+0.044, +0.103] forward.
 

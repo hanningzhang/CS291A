@@ -60,10 +60,10 @@ def perquery(work, ds, system, ph, subset=""):
     return pd.read_csv(p, dtype={"qid": str}).set_index("qid")["nDCG@10"]
 
 
-def scores(work, ds, system, ph):
+def scores(work, ds, system, ph, subset=""):
     """qid -> probabilities in BM25 order (index = first_stage_rank - 1), and qid -> docids in the same order."""
     rows = {}
-    with gzip.open(os.path.join(odir(work, ds, system, ph), "scores.jsonl.gz"), "rt") as f:
+    with gzip.open(os.path.join(odir(work, ds, system, ph, subset), "scores.jsonl.gz"), "rt") as f:
         for line in f:
             r = json.loads(line)
             rows.setdefault(r["qid"], []).append((r["first_stage_rank"], r["docid"], r["prob"]))
@@ -404,15 +404,44 @@ def sample_qids(work, ds, n, seed=42):
 
 
 def find_run(work, ds, system, subset):
-    """perquery nDCG@10 of a sweep run: the answer phrasing first; the sampled subset first, else the full set."""
+    """A sweep run's (phrasing, subset) with a merged perquery.csv: the answer phrasing first; the sampled subset
+    first, else the full set. None if pending."""
     base = os.path.join(work, "outputs", ds, "bm25-d100", system)
     if not os.path.isdir(base):
         return None
     for ph in ["answer"] + sorted(p for p in os.listdir(base) if p != "answer"):
         for sub in ([subset, ""] if subset else [""]):
             if ready(work, ds, system, ph, sub):
-                return perquery(work, ds, system, ph, sub)
+                return ph, sub
     return None
+
+
+def position_bias(run, iso, k, reverse, qids):
+    """Mean per-query Spearman(position in the state, P) of the run and of the isolated run under the same positions
+    (mod k; reversed order: position = n - rank), and the share of top-10 slots that sit in the last ~30% of their
+    state, run vs isolated."""
+    rr, ri, share_r, share_i = [], [], [], []
+    for q in qids:
+        pr, pi = run[q], iso[q]
+        n = min(len(pr), len(pi))
+        if n < 10:
+            continue
+        idx = np.arange(n)
+        if reverse:
+            pos, ws = n - 1 - idx, np.full(n, n)
+        else:
+            pos, ws = idx % k, np.minimum(k, n - (idx // k) * k)  # position in its state, size of that state
+        late = pos >= ws - np.maximum(1, np.round(0.3 * ws))  # last ~30% of the state (the last one for k = 2)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            a, b = stats.spearmanr(pos, pr[:n]).statistic, stats.spearmanr(pos, pi[:n]).statistic
+        if np.isfinite(a) and np.isfinite(b):
+            rr.append(a)
+            ri.append(b)
+        for p, acc in ((pr[:n], share_r), (pi[:n], share_i)):
+            top = np.lexsort((idx, -p))[:10]  # ranking: P, ties by BM25 rank
+            acc.append(late[top].mean())
+    return float(np.mean(rr)), float(np.mean(ri)), float(np.mean(share_r)), float(np.mean(share_i))
 
 
 def sweep_section(work):
@@ -423,41 +452,66 @@ def sweep_section(work):
     cols = [1] + SWEEP_K + [100, "rev"]
     lines += ["| Model | Collection | " + " | ".join(f"k={c}" if c != "rev" else "rev" for c in cols) + " |",
               "|---" * (len(cols) + 2) + "|"]
-    out = {}
+    blines = ["Position bias inside a state: mean per-query Spearman ρ(position in the state, P), run / isolated "
+              "mode under the same positions (> 0: later candidates of a state get higher P; relevance alone makes "
+              "it ≤ 0, noise 0), and in brackets the share of top-10 slots held by candidates in the last ~30% of "
+              "their state (the last one for k = 2), run / isolated; with no position preference it is about 30% "
+              "(50% for k = 2) minus the pull of relevance towards early BM25 ranks.", "",
+              "| Model | Collection | " + " | ".join(f"k={c}" if c != "rev" else "rev" for c in cols[1:]) + " |",
+              "|---" * (len(cols) + 1) + "|"]
+    out, bias = {}, {}
     for size, S in SIZES:
         means = {c: [] for c in cols}
         for ds, subset in SWEEP_SETS:
             qsub = sample_qids(work, ds, int(subset[1:])) if subset else None
-            cells = []
+            cells, bcells = [], []
+            iso_p = None
             for c in cols:
+                where = None
                 if c == 1:
-                    x = perquery(work, ds, f"kev-{size}-isolated", "answer")
+                    where = ("kev-%s-isolated" % size, "answer", "") if ready(work, ds, f"kev-{size}-isolated", "answer") else None
                 elif c == 100:
-                    x = perquery(work, ds, f"kev-{size}-joint", "answer")
-                elif c == "rev":
-                    x = find_run(work, ds, f"kev-{size}-joint-rev", subset)
+                    where = ("kev-%s-joint" % size, "answer", "") if ready(work, ds, f"kev-{size}-joint", "answer") else None
                 else:
-                    x = find_run(work, ds, f"kev-{size}-w{c}", subset)
-                if x is None:
+                    system = f"kev-{size}-joint-rev" if c == "rev" else f"kev-{size}-w{c}"
+                    f = find_run(work, ds, system, subset)
+                    where = (system, *f) if f else None
+                if where is None:
                     cells.append("pending")
+                    if c != 1:
+                        bcells.append("pending")
                     continue
+                x = perquery(work, ds, *where)
                 if qsub is not None:
                     if len(x) == len(qsub) and set(x.index) != set(qsub):
                         cells.append("sample mismatch")
+                        if c != 1:
+                            bcells.append("")
                         continue
                     x = x.reindex([q for q in qsub if q in x.index])
                 v = 100 * x.mean()
                 out[(size, ds, c)] = v
                 means[c].append(v)
                 cells.append(f"{v:.1f}")
+                if c == 1:
+                    iso_p = scores(work, ds, *where)[0]
+                    continue
+                if iso_p is None:
+                    bcells.append("")
+                    continue
+                run_p = scores(work, ds, *where)[0]
+                b = position_bias(run_p, iso_p, 100 if c in (100, "rev") else c, c == "rev", list(x.index))
+                bias[(size, ds, c)] = b
+                bcells.append(f"{b[0]:+.2f} / {b[1]:+.2f} ({100 * b[2]:.0f}% / {100 * b[3]:.0f}%)")
             lines.append(f"| Kev-{S} | {LABEL[ds]}{' (s100)' if subset else ''} | " + " | ".join(cells) + " |")
+            blines.append(f"| Kev-{S} | {LABEL[ds]}{' (s100)' if subset else ''} | " + " | ".join(bcells) + " |")
         lines.append(f"| Kev-{S} | mean of 4 | " + " | ".join(
             f"{np.mean(means[c]):.1f}" if len(means[c]) == len(SWEEP_SETS) else "pending" for c in cols) + " |")
         for c in cols:
             if len(means[c]) == len(SWEEP_SETS):
                 out[(size, "mean", c)] = float(np.mean(means[c]))
-    lines.append("")
-    return lines, out
+    lines += [""] + blines + [""]
+    return lines, out, bias
 
 
 # ---------------------------------------------------------------- main
@@ -516,7 +570,7 @@ def main():
     l1, o1, fe = length_section(data)
     l2, o2, auc = position_section(data)
     l3, o3, excess = lag_section(work, data)
-    l4, o4 = sweep_section(work)
+    l4, o4, bias = sweep_section(work)
 
     # ---------------- findings (every number below is computed above)
     fb = ["## Findings", ""]
@@ -544,21 +598,51 @@ def main():
                   f"and it consists of NFCorpus queries with a handful of candidates (mean "
                   f"{data['q']['0.6b'].query('tok < 8000').cps.mean():.0f} per state), where reranking has little room. "
                   "This matches the ≤ 7.6k-token training states the paper cites for the small Kevs.")
-    if all(k in auc for k in (("0.6b", "iso", "macro"), ("0.6b", "joint", "macro"), ("8b", "iso", "macro"),
-                              ("8b", "joint", "macro"))) and "8b" in o2:
-        t = o2["8b"]
-        si, sj = t[("iso", "rel")] - t[("iso", "non")], t[("joint", "rel")] - t[("joint", "non")]
+    # Position: recency bias of Kev-0.6B (decile table, window runs), none for Kev-8B at k = 100; AUC by half.
+    if "0.6b" in o2 and "8b" in o2 and all(("8b", m, "macro") in auc and ("0.6b", m, "macro") in auc
+                                           for m in ("iso", "joint")):
+        t6, t8 = o2["0.6b"], o2["8b"]
         A = {k: auc[k] for k in auc if k[2] == "macro"}
-        fb.append(f"- Joint mode loses discrimination at every position rather than late in the state. Within-query AUC "
-                  f"(mean of 7, BM25 positions 1-50 / 51-100): Kev-8B isolated {A[('8b', 'iso', 'macro')][0]:.3f} / "
-                  f"{A[('8b', 'iso', 'macro')][1]:.3f}, joint {A[('8b', 'joint', 'macro')][0]:.3f} / "
-                  f"{A[('8b', 'joint', 'macro')][1]:.3f}; Kev-0.6B isolated {A[('0.6b', 'iso', 'macro')][0]:.3f} / "
-                  f"{A[('0.6b', 'iso', 'macro')][1]:.3f}, joint {A[('0.6b', 'joint', 'macro')][0]:.3f} / "
-                  f"{A[('0.6b', 'joint', 'macro')][1]:.3f} (chance). For Kev-8B the loss is on the relevant passages: "
-                  f"mean P {t[('iso', 'rel')][0]:.3f} → {t[('joint', 'rel')][0]:.3f} in ranks 1-10 while non-relevant "
-                  f"ones stay at {t[('iso', 'non')][0]:.3f} → {t[('joint', 'non')][0]:.3f}, so the rel − non-rel "
-                  f"separation falls from {si[0]:+.3f} to {sj[0]:+.3f} (ranks 1-10) and {si[9]:+.3f} to {sj[9]:+.3f} "
-                  f"(91-100).")
+        strong = sorted(((v[0], k) for k, v in bias.items() if k[0] == "0.6b" and k[2] not in (100, "rev")),
+                        reverse=True)
+        sb = ""
+        if strong:
+            v, (sz, ds, c) = strong[0]
+            b = bias[(sz, ds, c)]
+            sb = (f" The window runs make it plain: with k = {c} on {LABEL[ds]} {100 * b[2]:.0f}% of the top-10 slots go "
+                  f"to the last ~30% of each state (isolated {100 * b[3]:.0f}%), ρ(position, P) {b[0]:+.2f} vs "
+                  f"{b[1]:+.2f} isolated, nDCG@10 {o4.get((sz, ds, c), float('nan')):.1f}.")
+        rv = [(ds, o4[("0.6b", ds, "rev")]) for ds, _ in SWEEP_SETS if ("0.6b", ds, "rev") in o4]
+        if rv:
+            sb += (" Reversing the candidate order, which puts the BM25 top at the end of the state, turns the bias into "
+                   "a BM25 prior: Kev-0.6B joint reversed " + ", ".join(
+                       f"{LABEL[ds]} {v:.1f} (forward {o4.get(('0.6b', ds, 100), float('nan')):.1f}, isolated "
+                       f"{o4.get(('0.6b', ds, 1), float('nan')):.1f})" for ds, v in rv) + ".")
+        k8 = [k for k in bias if k[0] == "8b" and k[2] == 100]
+        s8 = (" Kev-8B in full joint mode keeps ρ(position, P) negative (" + ", ".join(
+            f"{LABEL[k[1]]} {bias[k][0]:+.2f} vs {bias[k][1]:+.2f} isolated" for k in k8) + ")") if k8 else " Kev-8B"
+        fb.append(f"- Position: Kev-0.6B favours the later candidates of a state. In joint mode its mean P rises from "
+                  f"ranks 1-10 to 91-100 (relevant {t6[('joint', 'rel')][0]:.3f} → {t6[('joint', 'rel')][9]:.3f}, "
+                  f"non-relevant {t6[('joint', 'non')][0]:.3f} → {t6[('joint', 'non')][9]:.3f}) while isolated it "
+                  f"falls (non-relevant {t6[('iso', 'non')][0]:.3f} → {t6[('iso', 'non')][9]:.3f}), and its "
+                  f"within-query AUC is at chance ({A[('0.6b', 'joint', 'macro')][0]:.3f} / "
+                  f"{A[('0.6b', 'joint', 'macro')][1]:.3f} in positions 1-50 / 51-100, isolated "
+                  f"{A[('0.6b', 'iso', 'macro')][0]:.3f} / {A[('0.6b', 'iso', 'macro')][1]:.3f})." + sb + s8
+                  + f"; its joint loss is spread over all positions (AUC {A[('8b', 'iso', 'macro')][0]:.3f} / "
+                  f"{A[('8b', 'iso', 'macro')][1]:.3f} isolated vs {A[('8b', 'joint', 'macro')][0]:.3f} / "
+                  f"{A[('8b', 'joint', 'macro')][1]:.3f} joint) and falls on the relevant passages (mean P in ranks "
+                  f"1-10 {t8[('iso', 'rel')][0]:.3f} → {t8[('joint', 'rel')][0]:.3f}, non-relevant "
+                  f"{t8[('iso', 'non')][0]:.3f} → {t8[('joint', 'non')][0]:.3f}).")
+    # Reversed order: does the asymmetry follow the state order?
+    revs = []
+    for fwd, rev in ((LAG_PAIRS[0][0], LAG_PAIRS[3][0]), (LAG_PAIRS[1][0], LAG_PAIRS[4][0])):
+        if rev in o3:
+            sets = o3[rev]["sets"]
+            ef, er = excess.get((fwd, sets)), excess.get((rev, sets))
+            if ef and er:
+                revs.append(f"{rev.split(',')[0]} ({','.join(LABEL[d] for d in sets)}): asym excess over the null "
+                            f"{er[3][0]:+.3f} [{er[3][1]:+.3f}, {er[3][2]:+.3f}] reversed vs {ef[3][0]:+.3f} "
+                            f"[{ef[3][1]:+.3f}, {ef[3][2]:+.3f}] forward")
     all7 = tuple(REPRO)
     have = [n for n in ("Kev-0.6B joint vs Kev-0.6B isolated", "Kev-8B joint vs Kev-8B isolated")
             if (n, all7) in excess]
@@ -573,17 +657,9 @@ def main():
                          f"by {ex[1][0]:+.3f} [{ex[1][1]:+.3f}, {ex[1][2]:+.3f}]")
         fb.append(f"- Lag test: the joint answer for D_i mostly loses D_i's own signal and leaks only a little from "
                   f"the preceding document. Null pair (two isolated scorers): ρ(−1) / ρ(0) / ρ(+1) = "
-                  f"{nl['pt'][2]:.3f} / {nl['pt'][3]:.3f} / {nl['pt'][4]:.3f}, symmetric. " + "; ".join(parts) + ".")
-    # Reversed order: does the asymmetry follow the state order?
-    revs = []
-    for fwd, rev in ((LAG_PAIRS[0][0], LAG_PAIRS[3][0]), (LAG_PAIRS[1][0], LAG_PAIRS[4][0])):
-        if rev in o3:
-            sets = o3[rev]["sets"]
-            ef, er = excess.get((fwd, sets)), excess.get((rev, sets))
-            if ef and er:
-                revs.append(f"{rev.split(',')[0]} ({','.join(LABEL[d] for d in sets)}): asym excess over the null "
-                            f"{er[3][0]:+.3f} [{er[3][1]:+.3f}, {er[3][2]:+.3f}] reversed vs {ef[3][0]:+.3f} "
-                            f"[{ef[3][1]:+.3f}, {ef[3][2]:+.3f}] forward")
+                  f"{nl['pt'][2]:.3f} / {nl['pt'][3]:.3f} / {nl['pt'][4]:.3f}, symmetric. " + "; ".join(parts) + "."
+                  + (" With the candidate order reversed the asymmetry changes sign, so the leak follows the order "
+                     "of the state, not BM25 adjacency: " + "; ".join(revs) + "." if revs else ""))
     # Window sweep: per row with any finished sweep cell.
     cols = [1] + SWEEP_K + [100, "rev"]
     rows_done = []
@@ -598,7 +674,7 @@ def main():
     if rows_done:
         fb.append("- Window sweep (nDCG@10 by candidates per state; " + f"{n_all - n_pend} of {n_all} sweep/rev cells "
                   "finished, the rest pending): " + "; ".join(rows_done) + "."
-                  + (" Lag test on reversed order: " + "; ".join(revs) + "." if revs else "") + tail)
+                  + tail)
     else:
         fb.append("- Window sweep (k = 2, 5, 10, 25, 50) and reversed-order joint runs: all pending; so far k = 1 vs "
                   "k = 100 on the 4 sweep sets: " + "; ".join(

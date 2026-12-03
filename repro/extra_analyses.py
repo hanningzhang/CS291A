@@ -842,9 +842,10 @@ def findings(depth, bm, fus, agr, agree_per_set, cost, boot, gaps, hw_set_max):
         txt = "; ".join(f"{SHORT[lab]} {x100(depth[lab][0][depth[lab][1]])} at k={depth[lab][1]} vs "
                         f"{x100(depth[lab][0][100])} at k=100 ({depth[lab][2]}/7 sets peak below 100)" for lab in early)
         above = [SHORT[lab] for lab in early if max(depth[lab][0].values()) > bm["repro"]]
-        s = (f"**Depth.** On the 7 reproduction sets, deeper candidates hurt {len(early)} of 8 systems: {txt}. "
+        s = (f"**Depth.** On the 7 reproduction sets, {len(early)} of 8 systems peak before k=100: {txt}. "
              + ("None of them beats BM25 (" + x100(bm["repro"]) + ") at any depth" if not above else
-                "Only " + ", ".join(above) + " beat BM25 (" + x100(bm["repro"]) + ") at their best depth") + ". "
+                "Of these, only " + ", ".join(above) + (" beats" if len(above) == 1 else " beat") + " BM25 ("
+                + x100(bm["repro"]) + ") at any depth") + ". "
              + "Peaking at k=100: " + "; ".join(
                  f"{SHORT[lab]} {x100(depth[lab][0][10])} → {x100(depth[lab][0][100])} from k=10 to 100" for lab in late)
              + ".")
@@ -908,8 +909,9 @@ def findings(depth, bm, fus, agr, agree_per_set, cost, boot, gaps, hw_set_max):
         pu, pr = agree_per_set.get(("8b", "untuned ↔ Kev iso"), {}), agree_per_set.get(("8b", "Kev iso ↔ reranker"), {})
         n_u = [d for d in REPRO if d in pu and d in pr and pu[d][1] > pr[d][1]]
         exc = [LABEL[d] for d in REPRO if d in pu and d in pr and d not in n_u]
-        closer = "its untuned sibling" if x[1][0] > y[1][0] else "the reranker"
-        s = (f"**Agreement.** At 8B, Kev isolated ranks closer to {closer} than to the other: RBO {x[1][0]:.3f} vs "
+        closer = ("more like its untuned sibling than like Qwen3-Reranker-8B" if x[1][0] > y[1][0] else
+                  "more like Qwen3-Reranker-8B than like its untuned sibling")
+        s = (f"**Agreement.** At 8B, Kev isolated ranks {closer}: RBO {x[1][0]:.3f} vs "
              f"{y[1][0]:.3f} (τ {x[0][0]:.3f} vs {y[0][0]:.3f}) on the 7 sets, closer to the untuned model on "
              f"{len(n_u)}/7" + (f" (not on {', '.join(exc)})" if exc else "")
              + (f"; untuned ↔ reranker {z[1][0]:.3f}" if z else ""))

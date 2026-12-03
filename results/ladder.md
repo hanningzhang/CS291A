@@ -5,7 +5,7 @@ Question strictness and paraphrases (TREC DL grades: 1 related, 2 answers, 3 ded
 | Qwen3-0.6B (untuned) | – | 31.8 / 0.705 | 35.5 / 0.705 | – | – | – |
 | Kev-0.6B isolated | 39.7 / 0.531 | 35.6 / 0.537 | 36.2 / 0.462 | 35.6 / 0.576 | 30.2 / 0.617 | 39.1 / 0.432 |
 | Qwen3-Reranker-0.6B (instruction) | – | – | 65.6 / 0.426 | – | – | – |
-| Qwen3-8B (untuned) | – | 63.2 / 0.368 | 60.0 / 0.226 | – | – | – |
+| Qwen3-8B (untuned) | 63.0 / 0.481 | 63.2 / 0.368 | 60.0 / 0.226 | – | – | 63.2 / 0.211 |
 | Kev-8B isolated | – | 63.5 / 0.251 | 62.9 / 0.123 | – | – | – |
 | Kev-8B joint | – | – | 51.8 / 0.109 | – | – | – |
 | Qwen3-Reranker-8B (instruction) | – | – | 67.5 / 0.156 | – | – | – |

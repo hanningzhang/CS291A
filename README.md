@@ -234,9 +234,9 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Clef (27B) isolated | paper | 69.4 | 68.5 | 66.5 | 43.7 | 43.3 | 80.3 | 36.2 | 62.7 | 28.1 | 40.5 | 55.1 | 53.9 | | |
 | Clef (27B) isolated | **ours** | 69.5 (+0.0) | 68.8 (+0.3) | 66.3 (-0.2) | 43.8 (+0.1) | 43.4 (+0.1) | 80.7 (+0.5) | 36.0 (-0.1) | 63.1 (+0.4) | 28.5 (+0.4) | 40.5 (+0.0) | 55.3 | 54.1 | +0.2 | +0.2 |
 | bge-reranker-v2-m3 (Table 2 context) | paper | 72.4 | 68.1 | 66.1 | 51.5 | 45.1 | – | – | – | – | – | – | – | | |
-| bge-reranker-v2-m3 (Table 2 context) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| bge-reranker-v2-m3 (Table 2 context) | **ours** | 72.4 (+0.0) | 68.1 (+0.0) | 66.1 (+0.0) | 51.5 (+0.0) | 45.1 (+0.0) | 78.1 | 33.6 | 73.1 | 37.2 | 44.4 | 58.1 | 57.0 |  |  |
 | monoT5-3B (Table 2 context) | paper | 71.8 | 68.9 | 66.7 | 49.5 | 45.0 | – | – | – | – | – | – | – | | |
-| monoT5-3B (Table 2 context) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| monoT5-3B (Table 2 context) | **ours** | 71.8 (+0.0) | 68.9 (+0.0) | 66.6 (-0.1) | 49.5 (+0.0) | 45.0 (-0.0) | 79.8 | 37.3 | 76.4 | 31.4 | 44.8 | 58.6 | 57.2 |  |  |
 | Jev joint | paper | 73.0 | 70.9 | 70.7 | 50.3 | 46.1 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | 59.1 | | |
 | Jev joint | **ours** | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | not run (no API key) | – | – |  |  |
 | Jev isolated | paper | 71.1 | 68.1 | 68.5 | 47.2 | 45.2 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | 57.1 | | |
@@ -350,6 +350,8 @@ Calibration of P(relevant) on the judged pairs of TREC DL (relevant = grade >= 2
 | Kev-27B isolated | 0.124 / 0.124 | 0.186 / 0.186 | 0.212 / 0.212 | 0.170 / 0.170 | 0.208 / 0.208 | 0.180 / 0.180 | 0.166 / 0.166 |
 | Clef (27B) joint | 0.048 / 0.054 | 0.099 / 0.100 | 0.111 / 0.113 | 0.086 / 0.085 | 0.112 / 0.113 | 0.091 / 0.093 | 0.139 / 0.139 |
 | Clef (27B) isolated | 0.113 / 0.114 | 0.147 / 0.146 | 0.183 / 0.186 | 0.133 / 0.134 | 0.191 / 0.190 | 0.153 / 0.154 | 0.180 / 0.180 |
+| bge-reranker-v2-m3 (Table 2 context) | – / 0.156 | – / 0.212 | 0.291 / 0.291 | 0.226 / 0.226 | 0.269 / 0.269 | – / 0.231 | – / 0.228 |
+| monoT5-3B (Table 2 context) | 0.185 / 0.186 | 0.248 / 0.248 | 0.359 / 0.359 | 0.347 / 0.347 | 0.421 / 0.421 | 0.312 / 0.312 | 0.295 / 0.295 |
 | Qwen3-0.6B (untuned), S1Rank q. | 0.625 / 0.625 | 0.785 / 0.785 | 0.684 / 0.684 | 0.843 / 0.843 | 0.812 / 0.812 | 0.750 / 0.750 | 0.750 / 0.750 |
 | Kev-0.6B joint, S1Rank q. | 0.463 / 0.463 | 0.617 / 0.617 | 0.542 / 0.542 | 0.682 / 0.683 | 0.653 / 0.653 | 0.591 / 0.592 | 0.539 / 0.539 |
 | Kev-0.6B isolated, S1Rank q. | 0.468 / 0.468 | 0.606 / 0.606 | 0.531 / 0.531 | 0.655 / 0.655 | 0.637 / 0.637 | 0.579 / 0.579 | 0.543 / 0.543 |
@@ -1298,3 +1300,4 @@ repro/update_results.sh
 | 2026-12-03 14:33 | Significance check extended to S1Rank-question tests: 356 of 360 released decisions agree (paper's question 188/190, S1Rank's 168/170); the 4 others are borderline. |
 | 2026-12-03 15:01 | **All runs finished.** Paper Table 4 complete for every backbone (S1Rank vs paper's question: all 22 rows within ±0.3). Final checks: the paper's value lies inside our 95% CI in 490 of 490 cells (49 rows × 10 collections); 376 of 380 released significance decisions agree (188/190 per question). Extension complete for Kev-4B / Kev-9B isolated (35.5 / 32.5 avg, below their untuned bases). |
 | 2026-12-03 15:04 | Last additions launched: the paper's Table 2 context rerankers (bge-reranker-v2-m3, monoT5-3B) on 10 collections, and Table 3's post-hoc calibration (temperature / Platt scaling fitted on 1,000 MS MARCO dev queries with the authors' `cdm posthoc`) for 7 rerankers. |
+| 2026-12-03 15:25 | Table 2 context rerankers: bge-reranker-v2-m3 and monoT5-3B reproduce the paper's own TREC DL 2019–2023 runs to ±0.1 (the paper takes their BEIR cells from the literature; our full 10-collection reruns average 57.0 / 57.2 vs the paper's literature-mixed 56.6 / 57.5). Post-hoc calibration waits for the last 3 MS MARCO dev runs. |

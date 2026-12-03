@@ -61,7 +61,7 @@ Datasets where the task question equals the paper's one (NQ, HotpotQA, FiQA for 
 | System | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack |
 |---|---|---|---|---|---|---|---|---|---|
 | Qwen3-0.6B | = | = | = | +0.7 | -8.3* | +0.1 | -0.1 | +3.8* | +0.3 |
-| Qwen3-8B | = | = | = | +21.4* | – | – | – | – | – |
+| Qwen3-8B | = | = | = | +21.4* | – | -0.1 | – | – | – |
 | Kev-0.6B isolated | = | = | = | +5.6* | +8.0* | -2.0* | -1.5 | -3.0* | – |
 | Qwen3-Reranker-0.6B | +2.1* | +1.7* | +3.0* | +6.6* | -1.4* | +1.4* | +2.5* | +4.8* | +2.8* |
-| Qwen3-Reranker-8B | – | – | +3.9* | – | – | – | – | – | – |
+| Qwen3-Reranker-8B | – | – | +3.9* | +3.5* | – | – | – | – | – |

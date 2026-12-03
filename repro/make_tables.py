@@ -116,6 +116,27 @@ def reproduction(paper: pd.DataFrame, ours: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+def calibration(paper: pd.DataFrame, ours: pd.DataFrame) -> str:
+    """ECE and Brier on the judged pairs of DL19/DL20 (relevant = grade >= 2), ours vs paper (paper RQ2 metrics)."""
+    def get(df, system, phrasing, d, col):
+        m = (df.job == "rerank") & (df.system == system) & (df.dataset == d) & (df.phrasing == phrasing)
+        m &= (df.first_stage == "bm25-d100") & (df.subset == "")
+        r = df[m]
+        return float(r.iloc[-1][col]) if len(r) and r.iloc[-1].get(col, "") not in ("", None) else float("nan")
+
+    lines = ["| System | ECE DL19 paper | ECE DL19 ours | ECE DL20 paper | ECE DL20 ours | Brier DL19 paper | Brier DL19 ours "
+             "| Brier DL20 paper | Brier DL20 ours |", "|---" * 9 + "|"]
+    for system, phrasing, label in SYSTEMS[1:] + ABLATION:
+        vals = []
+        for col in ("ECE", "Brier"):
+            for d in ("dl19", "dl20"):
+                vals += [get(paper, system, phrasing, d, col), get(ours, system, phrasing, d, col)]
+        if all(v != v for v in vals[1::2]):
+            continue
+        lines.append(f"| {label} | " + " | ".join("–" if v != v else f"{v:.3f}" for v in vals) + " |")
+    return "\n".join(lines)
+
+
 def cqa_mean(df: pd.DataFrame, system: str, phrasing: str, subset_of) -> float:
     vals = [lookup(df, system, phrasing, f"cqadupstack-{f}", subset_of(f"cqadupstack-{f}"))
             for f in ("android", "english", "gaming", "gis", "mathematica", "physics", "programmers", "stats",
@@ -156,6 +177,10 @@ def main() -> None:
     with open(os.path.join(args.out, "reproduction.md"), "w") as f:
         f.write("nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *ours*: our rerun "
                 "(in brackets: ours − paper).\n\n" + reproduction(paper, ours) + "\n")
+    with open(os.path.join(args.out, "calibration.md"), "w") as f:
+        f.write("Calibration of P(relevant) on the judged pairs of TREC DL (relevant = grade >= 2): expected calibration "
+                "error (15 bins) and Brier score, per collection (the paper's Table 3 averages DL19-23).\n\n"
+                + calibration(paper, ours) + "\n")
     with open(os.path.join(args.out, "extension.md"), "w") as f:
         f.write("nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).\n\n"
                 + extension(ours, samples) + "\n")

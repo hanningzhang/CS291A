@@ -19,9 +19,10 @@ import re
 C = "/lustre/fsw/portfolios/nvr/projects/nvr_elm_llm/users/hcai/workspace/hanning/CS291A"
 rep = open(f"{C}/results/reproduction.md").read().strip()
 ext = open(f"{C}/results/extension.md").read().strip()
+cal = open(f"{C}/results/calibration.md").read().strip()
 ana = open(f"{C}/results/analysis.md").read().strip().replace("## ", "#### ")
 block = ("### 4.1 Reproduction (7 collections)\n\n" + rep +
-         "\n\n### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)\n\n" + ext +
+         "\n\n#### Calibration (RQ2 metrics)\n\n" + cal + "\n\n### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)\n\n" + ext +
          "\n\n### 4.3 Statistics on our per-query results\n\n" + ana +
          "\n\nAll rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv`.")
 s = open(f"{C}/README.md").read()

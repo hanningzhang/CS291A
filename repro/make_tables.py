@@ -300,6 +300,62 @@ def graded(ours: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+T4 = [  # (label, (system, phrasing) with S1Rank's question, (system, phrasing) with the paper's question)
+    ("Qwen3-0.6B", ("qwen3-0.6b-prompted", "none"), ("qwen3-0.6b-prompted-answer", "none")),
+    ("Kev-0.6B joint", ("kev-0.6b-joint", "s1rank"), ("kev-0.6b-joint", "answer")),
+    ("Kev-0.6B isolated", ("kev-0.6b-isolated", "s1rank"), ("kev-0.6b-isolated", "answer")),
+    ("Qwen3-8B", ("qwen3-8b-prompted", "none"), ("qwen3-8b-prompted-answer", "none")),
+    ("Kev-8B joint", ("kev-8b-joint", "s1rank"), ("kev-8b-joint", "answer")),
+    ("Kev-8B isolated", ("kev-8b-isolated", "s1rank"), ("kev-8b-isolated", "answer")),
+    ("Qwen3.5-0.8B", ("qwen3.5-0.8b-prompted", "none"), ("qwen3.5-0.8b-prompted-answer", "none")),
+    ("Kev-0.8B joint", ("kev-0.8b-joint", "s1rank"), ("kev-0.8b-joint", "answer")),
+    ("Kev-0.8B isolated", ("kev-0.8b-isolated", "s1rank"), ("kev-0.8b-isolated", "answer")),
+    ("Qwen3.5-4B", ("qwen3.5-4b-prompted", "none"), ("qwen3.5-4b-prompted-answer", "none")),
+    ("Kev-4B joint", ("kev-4b-joint", "s1rank"), ("kev-4b-joint", "answer")),
+    ("Kev-4B isolated", ("kev-4b-isolated", "s1rank"), ("kev-4b-isolated", "answer")),
+    ("Qwen3.5-9B", ("qwen3.5-9b-prompted", "none"), ("qwen3.5-9b-prompted-answer", "none")),
+    ("Kev-9B joint", ("kev-9b-joint", "s1rank"), ("kev-9b-joint", "answer")),
+    ("Kev-9B isolated", ("kev-9b-isolated", "s1rank"), ("kev-9b-isolated", "answer")),
+    ("Clef-Flash joint", ("clef-flash-joint", "s1rank"), ("clef-flash-joint", "answer")),
+    ("Clef-Flash isolated", ("clef-flash-isolated", "s1rank"), ("clef-flash-isolated", "answer")),
+    ("Qwen3.8-27B", ("qwen3.8-27b-prompted", "none"), ("qwen3.8-27b-prompted-answer", "none")),
+    ("Kev-27B joint", ("kev-27b-joint", "s1rank"), ("kev-27b-joint", "answer")),
+    ("Kev-27B isolated", ("kev-27b-isolated", "s1rank"), ("kev-27b-isolated", "answer")),
+    ("Clef joint", ("clef-joint", "s1rank"), ("clef-joint", "answer")),
+    ("Clef isolated", ("clef-isolated", "s1rank"), ("clef-isolated", "answer")),
+]
+
+
+def table4(paper: pd.DataFrame, ours: pd.DataFrame) -> str:
+    """Paper Table 4: S1Rank's question (Rel.) vs the paper's (Ans.): Avg10 nDCG@10 and DL19-23 mean ECE."""
+    def ece(df, system, phrasing):
+        vals = []
+        for d in ("dl19", "dl20", "dl21", "dl22", "dl23"):
+            m = (df.job == "rerank") & (df.system == system) & (df.dataset == d) & (df.phrasing == phrasing)
+            m &= df.first_stage.isin(["bm25-d100", "official-d100"]) & (df.subset == "") & (df.variant == "")
+            r = df[m]
+            if len(r) and r.iloc[-1].get("ECE", "") not in ("", None):
+                vals.append(float(r.iloc[-1]["ECE"]))
+        return sum(vals) / len(vals) if len(vals) == 5 else float("nan")
+
+    def avg(df, sp):
+        return _mean([lookup(df, sp[0], sp[1], d) for d in REPRO])
+
+    lines = ["| System | Avg Rel. paper / ours | Avg Ans. paper / ours | Δ paper / ours | ECE Rel. paper / ours | "
+             "ECE Ans. paper / ours |", "|---|---|---|---|---|---|"]
+    for label, rel, ans in T4:
+        pr, pa, orl, oa = avg(paper, rel), avg(paper, ans), avg(ours, rel), avg(ours, ans)
+        er_p, ea_p, er_o, ea_o = ece(paper, *rel), ece(paper, *ans), ece(ours, *rel), ece(ours, *ans)
+        if orl != orl and oa != oa:
+            continue
+        f3 = lambda v: "–" if v != v else f"{v:.3f}"  # noqa: E731
+        d_p = f"{pa - pr:+.1f}" if pa == pa and pr == pr else "–"
+        d_o = f"{oa - orl:+.1f}" if oa == oa and orl == orl else "pending"
+        lines.append(f"| {label} | {fmt(pr)} / {'pending' if orl != orl else fmt(orl)} | {fmt(pa)} / {fmt(oa)} | "
+                     f"{d_p} / {d_o} | {f3(er_p)} / {f3(er_o) if er_o == er_o else 'pending'} | {f3(ea_p)} / {f3(ea_o)} |")
+    return "\n".join(lines)
+
+
 def cqa_mean(df: pd.DataFrame, system: str, phrasing: str, subset_of) -> float:
     vals = [lookup(df, system, phrasing, f"cqadupstack-{f}", subset_of(f"cqadupstack-{f}"))
             for f in ("android", "english", "gaming", "gis", "mathematica", "physics", "programmers", "stats",
@@ -363,6 +419,10 @@ def main() -> None:
         f.write("Task-specific wording on the paper's own BEIR sets (nDCG@10 ×100, all queries): Qwen3-Reranker with "
                 "each dataset's MTEB instruction; untuned/Kev with the evidence question on SciFact (claims).\n\n"
                 + wording_paper_sets(ours) + "\n")
+    with open(os.path.join(args.out, "table4.md"), "w") as f:
+        f.write("Paper Table 4, question wording: S1Rank's question (Rel.) vs the paper's (Ans.), 10-collection average "
+                "nDCG@10 ×100 and ECE (mean over TREC DL 2019–2023, judged pairs, grade ≥ 2); paper / ours.\n\n"
+                + table4(paper, ours) + "\n")
     with open(os.path.join(args.out, "graded.md"), "w") as f:
         f.write("Binary yes/no vs graded 0-3 relevance (nDCG@10 ×100). Untuned models read the logits of the digits "
                 "0-3 after a prompt with the TREC DL grade definitions; Kev answers a Score question with the same four "

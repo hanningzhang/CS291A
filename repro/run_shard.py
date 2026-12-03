@@ -53,6 +53,8 @@ def main() -> int:
             args = [system, d, "--phrasings", phrasings, "--shard", a.shard]
             if sample:
                 args += ["--sample", str(sample)]
+            if os.environ.get("CDM_BATCH_SIZE"):  # e.g. 27B joint states that do not fit 8 at a time
+                args += ["--batch-size", os.environ["CDM_BATCH_SIZE"]]
             t0 = time.time()
             print(f"=== {system} [{phrasings}] {d} shard {a.shard}", flush=True)
             try:

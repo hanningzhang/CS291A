@@ -3,7 +3,9 @@ import re
 C = "/lustre/fsw/portfolios/nvr/projects/nvr_elm_llm/users/hcai/workspace/hanning/CS291A"
 rep = open(f"{C}/results/reproduction.md").read().strip()
 ext = open(f"{C}/results/extension.md").read().strip()
+import os
 cal = open(f"{C}/results/calibration.md").read().strip()
+t4 = open(f"{C}/results/table4.md").read().strip() if os.path.exists(f"{C}/results/table4.md") else ""
 import os
 def sect(title, name):
     f = f"{C}/results/{name}.md"
@@ -29,7 +31,7 @@ figs = ("![ours vs paper](results/figures/fig1_ours_vs_paper.png)\n\n"
         "![five backbones](results/figures/fig5_backbones.png)\n\n"
         "![scale](results/figures/fig6_scale.png)\n\n")
 block = (figs + "### 4.1 Reproduction (TREC DL 2019–2023 + 5 BEIR sets; Avg7 = our original scope, Avg10 = the paper's Table 1 average)\n\n" + rep +
-         "\n\n#### Calibration (RQ2 metrics)\n\n" + cal + "\n\n### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)\n\n" + ext +
+         "\n\n#### Question wording (paper Table 4)\n\n" + t4 + "\n\n#### Calibration (RQ2 metrics)\n\n" + cal + "\n\n### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)\n\n" + ext +
          "\n\n### 4.3 Statistics on our per-query results\n\n" + ana +
          "\n\n" + extra +
          "\n\nAll rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv`.")

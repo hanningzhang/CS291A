@@ -20,17 +20,23 @@ up to 9B decision tuning adds nothing over asking the untuned model. Closed Jev 
 
 ## 2. Plan (slides 17–18)
 
-1. **Reproduce** the paper on 7 of its 10 collections: TREC DL 2019, DL 2020 (MS MARCO v1 passage) and five BEIR sets
-   (TREC-COVID, NFCorpus, SciFact, Touché-2020, DBPedia), for BM25, Qwen3-0.6B / Qwen3-8B (untuned), Kev-0.6B / Kev-8B
-   (joint + isolated), Qwen3-Reranker-0.6B / 8B, and Jev 1.13.0 (joint + isolated). We skip the 27B models, the
-   authors' own fine-tunes, and DL21–23 (they need the 39 GB MS MARCO v2 index).
+1. **Reproduce** the paper. Planned on slide 17: TREC DL 2019, DL 2020 and five BEIR sets (TREC-COVID, NFCorpus,
+   SciFact, Touché-2020, DBPedia) for BM25, untuned Qwen3-0.6B / 8B, Kev-0.6B / 8B (joint + isolated), Qwen3-Reranker-0.6B
+   / 8B and Jev. Done in the end: **all 10 collections** (+ TREC DL 2021–2023 on MS MARCO v2) and **all backbones of
+   the paper's Table 1** except the authors' own unreleased fine-tunes: Qwen3-0.6B / 8B, Qwen3.5-0.8B / 4B / 9B (untuned,
+   Kev, Clef-Flash, Prism) and Qwen3.8-27B (untuned, Kev-27B), both questions (Table 4) and the calibration statistics
+   (Table 3, RQ2). Not possible: Jev (no TypeSafe API key).
 2. **Compare** with the paper's released numbers (`results/results.csv` of the authors' repo: one row per system ×
    collection, full precision). The paper's footnote promises per-passage outputs, but the public repo only has these
    aggregates, so we compare per collection, not per query.
-3. **Extend** the pipeline to the other MTEB-R / BEIR sets: NQ, HotpotQA, FiQA-2018, ArguAna, Quora, SCIDOCS, FEVER,
+3. **Extend** (slide 18) the pipeline to the other MTEB-R / BEIR sets: NQ, HotpotQA, FiQA-2018, ArguAna, Quora, SCIDOCS, FEVER,
    Climate-FEVER, CQADupStack (12 forums). Each model is asked both the paper's generic question and a task-specific
    one (ArguAna: counter-argument; Quora, CQADupStack: duplicate question; FEVER, Climate-FEVER: evidence; SCIDOCS:
    citation).
+4. **Further experiments** beyond the slides (section 5): task wording on the paper's own sets, a question-strictness
+   ladder for calibration, a scale curve of untuned judges (0.6B–32B), graded 0–3 relevance instead of yes/no, the
+   mechanism of Kev's joint-mode collapse (window sweep, reversed order), the paper's RQ2 cutoff/count statistics,
+   rerank depth, BM25 fusion, cross-system agreement and cost, and System One vs System Two (thinking) for Qwen3-8B.
 
 Terminology: the slides' "MTEB-R" means the BEIR / MTEB(eng, v1) retrieval sets (15 datasets). The Qwen3 report
 uses "MTEB-R" for MTEB(eng, v2) retrieval, which has no NFCorpus, SciFact or DBPedia. MTEB's MS MARCO task is the dev
@@ -50,6 +56,8 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 | Untuned Qwen3-0.6B / 8B | `Qwen/Qwen3-0.6B@c1899de`, `Qwen/Qwen3-8B@b968826`; chat template, thinking off; P(yes) = softmax of the first answer token's yes/no logits; max 1024 tokens; fp32 + TF32 |
 | Qwen3-Reranker-0.6B / 8B | `@e61197e`, `@77d193c`; model-card prompt with "Given a web search query, retrieve relevant passages that answer the query" for every collection; sigmoid(logit yes − logit no); max 1024 tokens; fp32 + TF32 |
 | Kev-0.6B / 8B | `jaredpalmer/kev-0.6b@dece6db`, `kev-8b@c80773d` (LoRA on Qwen3-0.6B/8B-Base), `kev` package @5e42a7a, fp32; S1Rank state `{"query", "documents": {D1..Dn}}`, one yes/no (Noul) question per document; joint = all 100 in one state (split in halves if too long), isolated = one per request; ties broken by BM25 rank |
+| Qwen3.5 / Qwen3.8 rows | untuned `Qwen/Qwen3.5-0.8B@2fc0636`, `-4B@851bf6e`, `-9B@c202236`, `Qwen/Qwen3.8-27B@1d4bf0f` (bf16); Kev `kev-0.8b@bf75a6a`, `kev-4b@6cfce5c`, `kev-9b@db029f0` (LoRA on Qwen3.5-*-Base), `kev-27b@af0e6d5` (bf16); Clef-Flash `Cloudflare/clef-flash@17f0b0a` (bf16, joint-schema head); Prism `infgrad/Prism-Qwen3.5-Reranker-0.8B@c607297`, `-4B@bfa8c64`, `-9B@1c40be9` |
+| TREC DL 2021–2023 | the tracks' official top-100 files (= Pyserini BM25 top-100) with passage texts from the `msmarco-v2-passage` index (39 GB) |
 | Jev | `jev-1.13.0` via TypeSafe API, same request format; $0.042 per 1M input tokens (output free) |
 | Metric | nDCG@10 with `ir_measures` 0.4.3 (graded qrels), queries with no BM25 hit count as 0 |
 
@@ -61,7 +69,8 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 | torch | 2.14.1+cu126 (driver 535 has no CUDA 13) | 2.14.1 (CUDA 13) |
 | Python packages | transformers 5.19.0, Pyserini 2.4.0, ir_measures 0.4.3, peft 0.21.2 (their frozen versions) | same |
 | Java | Temurin 21.0.8 runtime (`jdk4py`); without `jdk.incubator.vector`, so Pyserini's option for it is skipped (BM25 scores are unaffected, see BM25 row below) | OpenJDK 21 |
-| Kev loading | local snapshot directory (compute nodes are offline) | Hub id |
+| Kev / Clef loading | local snapshot directory of the HF cache (compute nodes are offline) | Hub id |
+| Qwen3.5 kernels | `flash-linear-attention` 0.5.2 (side-installed); `causal-conv1d` not built, so transformers uses its exact PyTorch fallback for the short convolutions (the authors bound the effect at ≤ 0.6 nDCG@10) | both kernels |
 
 ### Extension
 
@@ -72,9 +81,9 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 | Queries | seeded random sample (seed 42) of 500 queries per dataset (FiQA has 648, SCIDOCS 1,000, others more), 100 per CQADupStack forum; BM25 is reported on the same sample |
 | Questions | *answer*: the paper's question for every dataset. *task*: ArguAna "Is document {doc} a counterargument to the argument in the query?"; Quora, CQADupStack "Does document {doc} ask the same question as the query?"; FEVER, Climate-FEVER "Does document {doc} contain evidence that supports or refutes the claim in the query?"; SCIDOCS "Would a paper titled as the query cite document {doc}?". Written once before any run, not tuned. |
 | Qwen3-Reranker | the web-search instruction (paper setting) and, as *task*, each dataset's MTEB instruction (E5-Mistral / Qwen3-Embedding wording) |
-| Kev | isolated mode only (joint collapses for small Kevs on long BEIR states, paper Sect. 5) |
+| Kev | isolated mode (both sizes) and joint mode (Kev-0.6B); Kev-8B joint is too slow on 40k-token BEIR states |
 
-## Key findings (so far)
+## Key findings
 
 **Reproduction (7 collections, all open-model systems in scope).**
 - Every one of the 84 cells (12 system/question rows × 7 collections) equals the paper's released value within 0.2

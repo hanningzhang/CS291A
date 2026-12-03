@@ -169,6 +169,41 @@ def extension(outputs):
     return lines
 
 
+def extension_claims(outputs):
+    """The paper's comparisons on the extension sets (paper's question / web-search instruction, sampled queries)."""
+    cols = ["nq", "hotpotqa", "fiqa", "arguana", "quora", "scidocs", "fever", "climate-fever", "cqadupstack"]
+    lines = ["## Extension: the paper's comparisons on the new sets (paper's question; Δ ×100, Holm over 9 sets)", ""]
+
+    def get(system, phrasing, c):
+        ds = [d for d in EXT if d == c or (c == "cqadupstack" and d.startswith("cqadupstack"))]
+        parts = [perquery(outputs, d, system, phrasing, f"s{SAMPLE[d]}") for d in ds]
+        if any(p is None for p in parts):
+            return None
+        return pd.concat([p.rename(lambda q, d=d: f"{d}:{q}") for p, d in zip(parts, ds)])
+
+    for b in ("0.6b", "8b"):
+        tests = {
+            "∗ reranker − Kev isolated": (("qwen3-reranker-" + b, "none"), (f"kev-{b}-isolated", "answer")),
+            "† Kev isolated − untuned": ((f"kev-{b}-isolated", "answer"), (f"qwen3-{b}-prompted-answer", "none")),
+            "‡ Kev joint − isolated": ((f"kev-{b}-joint", "answer"), (f"kev-{b}-isolated", "answer")),
+        }
+        rows = []
+        for name, (x, y) in tests.items():
+            res = {}
+            for c in cols:
+                a, bb = get(*x, c), get(*y, c)
+                res[c] = paired(a, bb) if a is not None and bb is not None else (float("nan"), float("nan"))
+            if all(dm != dm for dm, _ in res.values()):
+                continue
+            rej = holm({c: p for c, (_, p) in res.items()})
+            cells = [(f"**{dm:+.1f}**" if rej.get(c) else f"{dm:+.1f}") if dm == dm else "–" for c, (dm, _) in res.items()]
+            rows.append(f"| {name} | " + " | ".join(cells) + f" | {sum(rej.values())}/{sum(1 for v in res.values() if v[0] == v[0])} |")
+        if rows:
+            lines += [f"**Qwen3-{b.upper()}**", "", "| Test | " + " | ".join(cols) + " | significant |",
+                      "|---" * (len(cols) + 2) + "|", *rows, ""]
+    return lines
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outputs", required=True)
@@ -176,7 +211,7 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     paper = pd.read_csv(a.paper, dtype=str, keep_default_na=False)
-    lines = reproduction(a.outputs, paper) + [""] + extension(a.outputs)
+    lines = reproduction(a.outputs, paper) + [""] + extension_claims(a.outputs) + [""] + extension(a.outputs)
     open(a.out, "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 

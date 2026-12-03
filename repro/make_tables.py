@@ -46,6 +46,8 @@ EXT_SYSTEMS = [
     ("qwen3-0.6b-prompted-task", "none", "Qwen3-0.6B, task q."),
     ("kev-0.6b-isolated", "answer", "Kev-0.6B isolated, answer q."),
     ("kev-0.6b-isolated", "task", "Kev-0.6B isolated, task q."),
+    ("kev-0.6b-joint", "answer", "Kev-0.6B joint, answer q."),
+    ("kev-0.6b-joint", "task", "Kev-0.6B joint, task q."),
     ("qwen3-reranker-0.6b", "none", "Qwen3-Reranker-0.6B, web instr."),
     ("qwen3-reranker-0.6b-task", "none", "Qwen3-Reranker-0.6B, task instr."),
     ("qwen3-8b-prompted-answer", "none", "Qwen3-8B, answer q."),

@@ -13,9 +13,10 @@ import os
 
 import pandas as pd
 
-REPRO = ["dl19", "dl20", "trec-covid", "nfcorpus", "scifact", "touche", "dbpedia"]
-REPRO_LABEL = {"dl19": "DL19", "dl20": "DL20", "trec-covid": "COVID", "nfcorpus": "NFC", "scifact": "SciF",
-               "touche": "Touché", "dbpedia": "DBP"}
+REPRO7 = ["dl19", "dl20", "trec-covid", "nfcorpus", "scifact", "touche", "dbpedia"]
+REPRO = ["dl19", "dl20", "dl21", "dl22", "dl23", "trec-covid", "nfcorpus", "scifact", "touche", "dbpedia"]
+REPRO_LABEL = {"dl19": "DL19", "dl20": "DL20", "dl21": "DL21", "dl22": "DL22", "dl23": "DL23", "trec-covid": "COVID",
+               "nfcorpus": "NFC", "scifact": "SciF", "touche": "Touché", "dbpedia": "DBP"}
 EXT = ["nq", "hotpotqa", "fiqa", "arguana", "quora", "scidocs", "fever", "climate-fever", "cqadupstack"]
 EXT_LABEL = {"nq": "NQ", "hotpotqa": "HotpotQA", "fiqa": "FiQA", "arguana": "ArguAna", "quora": "Quora",
              "scidocs": "SCIDOCS", "fever": "FEVER", "climate-fever": "C-FEVER", "cqadupstack": "CQADup"}
@@ -30,13 +31,30 @@ SYSTEMS = [
     ("kev-8b-joint", "answer", "Kev-8B joint"),
     ("kev-8b-isolated", "answer", "Kev-8B isolated"),
     ("qwen3-reranker-8b", "none", "Qwen3-Reranker-8B"),
+    # Qwen3.5 backbones (paper Table 1, extra runs)
+    ("qwen3.5-0.8b-prompted-answer", "none", "Qwen3.5-0.8B (untuned)"),
+    ("kev-0.8b-joint", "answer", "Kev-0.8B joint"),
+    ("kev-0.8b-isolated", "answer", "Kev-0.8B isolated"),
+    ("prism-0.8b", "none", "Prism-0.8B (reranker FT)"),
+    ("qwen3.5-4b-prompted-answer", "none", "Qwen3.5-4B (untuned)"),
+    ("kev-4b-joint", "answer", "Kev-4B joint"),
+    ("kev-4b-isolated", "answer", "Kev-4B isolated"),
+    ("prism-4b", "none", "Prism-4B (reranker FT)"),
+    ("qwen3.5-9b-prompted-answer", "none", "Qwen3.5-9B (untuned)"),
+    ("kev-9b-joint", "answer", "Kev-9B joint"),
+    ("kev-9b-isolated", "answer", "Kev-9B isolated"),
+    ("clef-flash-joint", "answer", "Clef-Flash joint"),
+    ("clef-flash-isolated", "answer", "Clef-Flash isolated"),
+    ("prism-9b", "none", "Prism-9B (reranker FT)"),
     ("jev-joint", "answer", "Jev joint"),
     ("jev-isolated", "answer", "Jev isolated"),
 ]
 ABLATION = [  # S1Rank's question (paper Table 4)
     ("qwen3-0.6b-prompted", "none", "Qwen3-0.6B (untuned), S1Rank q."),
+    ("kev-0.6b-joint", "s1rank", "Kev-0.6B joint, S1Rank q."),
     ("kev-0.6b-isolated", "s1rank", "Kev-0.6B isolated, S1Rank q."),
     ("qwen3-8b-prompted", "none", "Qwen3-8B (untuned), S1Rank q."),
+    ("kev-8b-joint", "s1rank", "Kev-8B joint, S1Rank q."),
     ("kev-8b-isolated", "s1rank", "Kev-8B isolated, S1Rank q."),
     ("jev-joint", "s1rank", "Jev joint, S1Rank q."),
 ]
@@ -72,11 +90,12 @@ def load(path: str) -> pd.DataFrame:
 def lookup(df: pd.DataFrame, system: str, phrasing: str, dataset: str, subset: str = "") -> float:
     if df.empty:
         return float("nan")
-    if system == "bm25":
-        m = (df.job == "first-stage") & (df.system == "bm25") & (df.dataset == dataset) & (df.subset == subset)
+    if system == "bm25":  # DL21-23: the official top-100 pools (= BM25 top-100) are recorded as system "official"
+        m = (df.job == "first-stage") & (df.system.isin(["bm25", "official"])) & (df.dataset == dataset)
+        m &= (df.subset == subset) & (df.variant.isin(["d100", ""]))
     else:
         m = (df.job == "rerank") & (df.system == system) & (df.dataset == dataset) & (df.subset == subset)
-        m &= df.first_stage.isin(["bm25-d100", ""])
+        m &= df.first_stage.isin(["bm25-d100", "official-d100", ""])
         if phrasing == "task":
             m &= df.phrasing.isin(TASK_PHRASES | ({"answer"} if dataset not in TASK_DATASETS else set()))
         else:
@@ -96,23 +115,29 @@ def fmt(v: float) -> str:
     return "–" if v != v else f"{v:.1f}"
 
 
+def _mean(v):
+    return sum(v) / len(v) if v and all(x == x for x in v) else float("nan")
+
+
 def reproduction(paper: pd.DataFrame, ours: pd.DataFrame) -> str:
-    head = "| System | Source | " + " | ".join(REPRO_LABEL[d] for d in REPRO) + " | Avg7 | Δ Avg7 |"
-    lines = [head, "|" + "---|" * (len(REPRO) + 4)]
+    head = ("| System | Source | " + " | ".join(REPRO_LABEL[d] for d in REPRO) +
+            " | Avg7 | Avg10 | Δ Avg7 | Δ Avg10 |")
+    lines = [head, "|" + "---|" * (len(REPRO) + 6)]
     for systems in (SYSTEMS, ABLATION):
         for system, phrasing, label in systems:
-            p = [lookup(paper, system, phrasing, d) for d in REPRO]
-            o = [lookup(ours, system, phrasing, d) for d in REPRO]
-            pa = sum(p) / len(p) if all(x == x for x in p) else float("nan")
-            oa = sum(o) / len(o) if all(x == x for x in o) else float("nan")
-            if all(x != x for x in o) and all(x != x for x in p):
+            p = {d: lookup(paper, system, phrasing, d) for d in REPRO}
+            o = {d: lookup(ours, system, phrasing, d) for d in REPRO}
+            if all(x != x for x in o.values()) and all(x != x for x in p.values()):
                 continue
-            lines.append(f"| {label} | paper | " + " | ".join(fmt(x) for x in p) + f" | {fmt(pa)} | |")
-            cells = []
-            for a, b in zip(o, p):
-                cells.append("pending" if a != a else (f"{a:.1f}" + (f" ({a - b:+.1f})" if b == b else "")))
-            delta = f"{oa - pa:+.1f}" if oa == oa and pa == pa else ""
-            lines.append(f"| {label} | **ours** | " + " | ".join(cells) + f" | {fmt(oa)} | {delta} |")
+            pa7, oa7 = _mean([p[d] for d in REPRO7]), _mean([o[d] for d in REPRO7])
+            pa10, oa10 = _mean([p[d] for d in REPRO]), _mean([o[d] for d in REPRO])
+            lines.append(f"| {label} | paper | " + " | ".join(fmt(p[d]) for d in REPRO) +
+                         f" | {fmt(pa7)} | {fmt(pa10)} | | |")
+            cells = ["pending" if o[d] != o[d] else (f"{o[d]:.1f}" + (f" ({o[d] - p[d]:+.1f})" if p[d] == p[d] else ""))
+                     for d in REPRO]
+            d7 = f"{oa7 - pa7:+.1f}" if oa7 == oa7 and pa7 == pa7 else ""
+            d10 = f"{oa10 - pa10:+.1f}" if oa10 == oa10 and pa10 == pa10 else ""
+            lines.append(f"| {label} | **ours** | " + " | ".join(cells) + f" | {fmt(oa7)} | {fmt(oa10)} | {d7} | {d10} |")
     return "\n".join(lines)
 
 
@@ -120,20 +145,106 @@ def calibration(paper: pd.DataFrame, ours: pd.DataFrame) -> str:
     """ECE and Brier on the judged pairs of DL19/DL20 (relevant = grade >= 2), ours vs paper (paper RQ2 metrics)."""
     def get(df, system, phrasing, d, col):
         m = (df.job == "rerank") & (df.system == system) & (df.dataset == d) & (df.phrasing == phrasing)
+        m &= (df.first_stage.isin(["bm25-d100", "official-d100"])) & (df.subset == "") & (df.variant == "")
+        r = df[m]
+        return float(r.iloc[-1][col]) if len(r) and r.iloc[-1].get(col, "") not in ("", None) else float("nan")
+
+    dls = ["dl19", "dl20", "dl21", "dl22", "dl23"]
+    lines = ["| System | " + " | ".join(f"ECE {d.upper()} paper / ours" for d in dls) +
+             " | ECE DL19-23 mean paper / ours | Brier DL19-23 mean paper / ours |", "|---" * 8 + "|"]
+    for system, phrasing, label in SYSTEMS[1:] + ABLATION:
+        cells, ours_any = [], False
+        for d in dls:
+            a, b = get(paper, system, phrasing, d, "ECE"), get(ours, system, phrasing, d, "ECE")
+            ours_any |= b == b
+            cells.append(("–" if a != a else f"{a:.3f}") + " / " + ("–" if b != b else f"{b:.3f}"))
+        if not ours_any:
+            continue
+        for col in ("ECE", "Brier"):
+            a = _mean([get(paper, system, phrasing, d, col) for d in dls])
+            b = _mean([get(ours, system, phrasing, d, col) for d in dls])
+            cells.append(("–" if a != a else f"{a:.3f}") + " / " + ("pending" if b != b else f"{b:.3f}"))
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+LADDER_Q = ["related", "s1rank", "answer", "answer_p1", "answer_p2", "exact"]
+LADDER_SETS = ["dl19", "dl20", "trec-covid", "dbpedia"]
+
+
+def ladder(ours: pd.DataFrame) -> str:
+    """Question-strictness ladder: nDCG@10 (mean of DL19, DL20, COVID, DBPedia) and ECE on DL19/DL20 at grade >= 2."""
+    def sysq(base, q):
+        # (system, phrasing) of question q for a model family
+        kind, size = base
+        if kind == "prompted":
+            name = {"s1rank": f"qwen3-{size}-prompted", "answer": f"qwen3-{size}-prompted-answer"}.get(
+                q, f"qwen3-{size}-prompted-{q}")
+            return name, "none"
+        if kind == "reranker":
+            return ({"answer": f"qwen3-reranker-{size}"}.get(q, f"qwen3-reranker-{size}-{q}"), "none")
+        return f"kev-{size}-{kind}", q
+
+    def get(df, system, phrasing, d, col):
+        m = (df.job == "rerank") & (df.system == system) & (df.dataset == d) & (df.phrasing == phrasing)
         m &= (df.first_stage == "bm25-d100") & (df.subset == "")
         r = df[m]
         return float(r.iloc[-1][col]) if len(r) and r.iloc[-1].get(col, "") not in ("", None) else float("nan")
 
-    lines = ["| System | ECE DL19 paper | ECE DL19 ours | ECE DL20 paper | ECE DL20 ours | Brier DL19 paper | Brier DL19 ours "
-             "| Brier DL20 paper | Brier DL20 ours |", "|---" * 9 + "|"]
-    for system, phrasing, label in SYSTEMS[1:] + ABLATION:
-        vals = []
-        for col in ("ECE", "Brier"):
-            for d in ("dl19", "dl20"):
-                vals += [get(paper, system, phrasing, d, col), get(ours, system, phrasing, d, col)]
-        if all(v != v for v in vals[1::2]):
+    fams = [(("prompted", "0.6b"), "Qwen3-0.6B (untuned)"), (("isolated", "0.6b"), "Kev-0.6B isolated"),
+            (("reranker", "0.6b"), "Qwen3-Reranker-0.6B (instruction)"), (("prompted", "8b"), "Qwen3-8B (untuned)"),
+            (("isolated", "8b"), "Kev-8B isolated"), (("joint", "8b"), "Kev-8B joint"),
+            (("reranker", "8b"), "Qwen3-Reranker-8B (instruction)")]
+    lines = ["| System | " + " | ".join(f"{q} nDCG / ECE" for q in LADDER_Q) + " |", "|---" * (len(LADDER_Q) + 1) + "|"]
+    for base, label in fams:
+        cells = []
+        for q in LADDER_Q:
+            system, phrasing = sysq(base, q)
+            nd = _mean([get(ours, system, phrasing, d, "nDCG@10") for d in LADDER_SETS])
+            ece = _mean([get(ours, system, phrasing, d, "ECE") for d in ("dl19", "dl20")])
+            cells.append("–" if nd != nd else f"{100 * nd:.1f} / " + ("–" if ece != ece else f"{ece:.3f}"))
+        if any(c != "–" for c in cells):
+            lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+SCALE = [("qwen3-0.6b-prompted-answer", "0.6B"), ("qwen3-1.7b-prompted-answer", "1.7B"),
+         ("qwen3-4b-prompted-answer", "4B"), ("qwen3-8b-prompted-answer", "8B"), ("qwen3-14b-prompted-answer", "14B (bf16)"),
+         ("qwen3-30b-a3b-prompted-answer", "30B-A3B MoE (bf16)"), ("qwen3-32b-prompted-answer", "32B (bf16)"),
+         ("qwen3-8b-prompted-answer-bf16", "8B, bf16 control"), ("qwen3-0.6b-base-answer", "0.6B-Base (completion)"),
+         ("qwen3-8b-base-answer", "8B-Base (completion)")]
+
+
+def scale(ours: pd.DataFrame) -> str:
+    lines = ["| Untuned Qwen3, paper's question | " + " | ".join(REPRO_LABEL[d] for d in REPRO) + " | Avg7 | Avg10 |",
+             "|" + "---|" * (len(REPRO) + 3)]
+    for system, label in SCALE + [("qwen3-reranker-0.6b", "ref: Qwen3-Reranker-0.6B"),
+                                  ("qwen3-reranker-8b", "ref: Qwen3-Reranker-8B")]:
+        v = {d: lookup(ours, system, "none", d) for d in REPRO}
+        if all(x != x for x in v.values()):
             continue
-        lines.append(f"| {label} | " + " | ".join("–" if v != v else f"{v:.3f}" for v in vals) + " |")
+        lines.append(f"| {label} | " + " | ".join(fmt(v[d]) for d in REPRO) +
+                     f" | {fmt(_mean([v[d] for d in REPRO7]))} | {fmt(_mean(list(v.values())))} |")
+    return "\n".join(lines)
+
+
+def wording_paper_sets(ours: pd.DataFrame) -> str:
+    sets = ["trec-covid", "nfcorpus", "scifact", "touche", "dbpedia"]
+    pairs = [("Qwen3-Reranker-0.6B", ("qwen3-reranker-0.6b", "none"), ("qwen3-reranker-0.6b-task", "none")),
+             ("Qwen3-Reranker-8B", ("qwen3-reranker-8b", "none"), ("qwen3-reranker-8b-task", "none")),
+             ("Qwen3-0.6B (SciFact: evidence q.)", ("qwen3-0.6b-prompted-answer", "none"), ("qwen3-0.6b-prompted-task", "none")),
+             ("Qwen3-8B (SciFact: evidence q.)", ("qwen3-8b-prompted-answer", "none"), ("qwen3-8b-prompted-task", "none")),
+             ("Kev-0.6B isolated (SciFact: evidence q.)", ("kev-0.6b-isolated", "answer"), ("kev-0.6b-isolated", "evidence")),
+             ("Kev-8B isolated (SciFact: evidence q.)", ("kev-8b-isolated", "answer"), ("kev-8b-isolated", "evidence"))]
+    lines = ["| System | " + " | ".join(f"{REPRO_LABEL[d]} paper wording → task" for d in sets) + " |",
+             "|" + "---|" * (len(sets) + 1)]
+    for label, a, b in pairs:
+        cells = []
+        for d in sets:
+            x, y = lookup(ours, a[0], a[1], d), lookup(ours, b[0], b[1], d)
+            cells.append("–" if y != y else f"{x:.1f} → {y:.1f} ({y - x:+.1f})")
+        if any(c != "–" for c in cells):
+            lines.append(f"| {label} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -189,6 +300,17 @@ def main() -> None:
         f.write("Calibration of P(relevant) on the judged pairs of TREC DL (relevant = grade >= 2): expected calibration "
                 "error (15 bins) and Brier score, per collection (the paper's Table 3 averages DL19-23).\n\n"
                 + calibration(paper, ours) + "\n")
+    with open(os.path.join(args.out, "ladder.md"), "w") as f:
+        f.write("Question strictness and paraphrases (TREC DL grades: 1 related, 2 answers, 3 dedicated + exact): "
+                "nDCG@10 ×100 averaged over DL19, DL20, TREC-COVID, DBPedia, and ECE on judged DL19/DL20 pairs at "
+                "grade ≥ 2. *answer* = the paper's question, *s1rank* = S1Rank's.\n\n" + ladder(ours) + "\n")
+    with open(os.path.join(args.out, "scale.md"), "w") as f:
+        f.write("Does scale close the gap? Untuned Qwen3 models of increasing size asked the paper's question "
+                "(nDCG@10 ×100), against the 0.6B/8B reranker fine-tunes.\n\n" + scale(ours) + "\n")
+    with open(os.path.join(args.out, "wording_paper_sets.md"), "w") as f:
+        f.write("Task-specific wording on the paper's own BEIR sets (nDCG@10 ×100, all queries): Qwen3-Reranker with "
+                "each dataset's MTEB instruction; untuned/Kev with the evidence question on SciFact (claims).\n\n"
+                + wording_paper_sets(ours) + "\n")
     with open(os.path.join(args.out, "extension.md"), "w") as f:
         f.write("nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).\n\n"
                 + extension(ours, samples) + "\n")

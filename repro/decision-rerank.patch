@@ -165,10 +165,10 @@ index 5e7bfe0..de41c76 100644
      }
      return results, {q: qrels[q] for q in qids}, params
 diff --git a/src/cdm/phrasings.py b/src/cdm/phrasings.py
-index cd66bbe..50924a6 100644
+index cd66bbe..9b12c9c 100644
 --- a/src/cdm/phrasings.py
 +++ b/src/cdm/phrasings.py
-@@ -40,9 +40,39 @@ PHRASINGS: Dict[str, Phrasing] = {
+@@ -40,9 +40,45 @@ PHRASINGS: Dict[str, Phrasing] = {
          # matches the relevance grade we score (>= 2 on TREC DL); S1Rank's wording also admits partially relevant
          # passages. Fixed in advance but not chosen on msmarco-dev (the paper states this exception).
          Phrasing("answer", "Does document `{doc}` answer the `query`?", frozen=True),
@@ -182,6 +182,12 @@ index cd66bbe..50924a6 100644
 +            frozen=True,
 +        ),
 +        Phrasing("cited", "Would a paper titled as the `query` cite document `{doc}`?", frozen=True),
++        # [CS291A] Strictness ladder for calibration (written 2026-12-03 before any run, from the TREC DL grade
++        # definitions: 1 related, 2 answers, 3 dedicated + exact answer) and two paraphrases of "answer".
++        Phrasing("related", "Is document `{doc}` related to the `query`?", frozen=True),
++        Phrasing("exact", "Is document `{doc}` dedicated to the `query`, and does it contain the exact answer?", frozen=True),
++        Phrasing("answer_p1", "Does document `{doc}` contain an answer to the `query`?", frozen=True),
++        Phrasing("answer_p2", "Can the `query` be answered using document `{doc}`?", frozen=True),
      ]
  }
  
@@ -209,10 +215,10 @@ index cd66bbe..50924a6 100644
  def get_phrasing(phrasing_id: str) -> Phrasing:
      try:
 diff --git a/src/cdm/rerankers/__init__.py b/src/cdm/rerankers/__init__.py
-index 1585e8e..541ef96 100644
+index 1585e8e..ccf9e08 100644
 --- a/src/cdm/rerankers/__init__.py
 +++ b/src/cdm/rerankers/__init__.py
-@@ -167,6 +167,32 @@ SYSTEMS: Dict[str, SystemSpec] = {
+@@ -167,6 +167,97 @@ SYSTEMS: Dict[str, SystemSpec] = {
          # (permutation-invariant). The trained-reranker counterpart of the System One joint mode (RQ1). Trained on
          # BM25 top-100 lists: at most 100 candidates. Runs in its own container (lightning-ir needs transformers < 5;
          # container/lightning-ir.def).
@@ -242,6 +248,71 @@ index 1585e8e..541ef96 100644
 +                ("8b", "77d193c791ed757ca307ee72715aa132723da912", 16),
 +            )
 +        ],
++        # [CS291A] Strictness ladder / paraphrases (calibration follows the grade the question names).
++        *[
++            SystemSpec(
++                f"{name}-{q}",
++                "prompted",
++                model_id,
++                {"dtype": dtype, "mode": mode, "question": q, "batch_size": 16},
++                revision=rev,
++            )
++            for name, model_id, rev, dtype, mode in PROMPTED
++            if name in ("qwen3-0.6b-prompted", "qwen3-8b-prompted")
++            for q in ("related", "exact", "answer_p1", "answer_p2")
++        ],
++        *[
++            SystemSpec(
++                f"qwen3-reranker-{size}-{q}",
++                "qwen3-reranker",
++                f"Qwen/Qwen3-Reranker-{size.upper()}",
++                {"batch_size": batch, "instruction": instr},
++                revision=rev,
++            )
++            for size, rev, batch in (
++                ("0.6b", "e61197ed45024b0ed8a2d74b80b4d909f1255473", 64),
++                ("8b", "77d193c791ed757ca307ee72715aa132723da912", 16),
++            )
++            for q, instr in (
++                ("related", "Given a web search query, retrieve passages that are related to the query"),
++                ("exact", "Given a web search query, retrieve passages that are dedicated to the query and contain "
++                 "the exact answer"),
++            )
++        ],
++        # [CS291A] Joint-mode anatomy: k candidates per state (window sweep) and reversed candidate order.
++        *[
++            SystemSpec(f"kev-{size}-w{k}", "system-one", f"jaredpalmer/kev-{size}", {"backend": "kev", "window": k},
++                       revision=KEV_SCALE_REVISIONS[size])
++            for size in ("0.6b", "8b")
++            for k in (2, 5, 10, 25, 50)
++        ],
++        *[
++            SystemSpec(f"kev-{size}-joint-rev", "system-one", f"jaredpalmer/kev-{size}",
++                       {"backend": "kev", "window": 0, "order": "reverse"}, revision=KEV_SCALE_REVISIONS[size])
++            for size in ("0.6b", "8b")
++        ],
++        # [CS291A] Scale curve of untuned Qwen3 judges (paper's question), Base-checkpoint and bf16 controls.
++        *[
++            SystemSpec(f"{name}-answer", "prompted", model_id,
++                       {"dtype": dtype, "mode": "chat", "question": "answer", "batch_size": batch}, revision=rev)
++            for name, model_id, rev, dtype, batch in (
++                ("qwen3-1.7b-prompted", "Qwen/Qwen3-1.7B", "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e", "float32", 16),
++                ("qwen3-4b-prompted", "Qwen/Qwen3-4B", None, "float32", 16),
++                ("qwen3-14b-prompted", "Qwen/Qwen3-14B", None, "bfloat16", 16),
++                ("qwen3-32b-prompted", "Qwen/Qwen3-32B", None, "bfloat16", 8),
++                ("qwen3-30b-a3b-prompted", "Qwen/Qwen3-30B-A3B", "ad44e777bcd18fa416d9da3bd8f70d33ebb85d39",
++                 "bfloat16", 8),
++            )
++        ],
++        SystemSpec("qwen3-0.6b-base-answer", "prompted", "Qwen/Qwen3-0.6B-Base",
++                   {"dtype": "float32", "mode": "completion", "question": "answer", "batch_size": 16},
++                   revision="da87bfb608c14b7cf20ba1ce41287e8de496c0cd"),
++        SystemSpec("qwen3-8b-base-answer", "prompted", "Qwen/Qwen3-8B-Base",
++                   {"dtype": "float32", "mode": "completion", "question": "answer", "batch_size": 16},
++                   revision="49e3418fbbbca6ecbdf9608b4d22e5a407081db4"),
++        SystemSpec("qwen3-8b-prompted-answer-bf16", "prompted", "Qwen/Qwen3-8B",
++                   {"dtype": "bfloat16", "mode": "chat", "question": "answer", "batch_size": 16},
++                   revision="b968826d9c46dd6066d109eabc6255188de91218"),
          SystemSpec(
              "set-encoder-large",
              "set-encoder",
@@ -289,10 +360,10 @@ index 77e2b9c..3844eed 100644
          self.system = system
          self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, padding_side="left")
 diff --git a/src/cdm/rerankers/prompted.py b/src/cdm/rerankers/prompted.py
-index 30e4487..e8b5966 100644
+index 30e4487..e7d9a61 100644
 --- a/src/cdm/rerankers/prompted.py
 +++ b/src/cdm/rerankers/prompted.py
-@@ -35,6 +35,18 @@ TEMPLATES = {
+@@ -35,6 +35,22 @@ TEMPLATES = {
          "Query: {query}\nDocument: {doc}\n" + ANSWER_QUESTION + " Answer yes or no.\nAnswer:",
      ),
  }
@@ -302,6 +373,10 @@ index 30e4487..e8b5966 100644
 +    "duplicate": "Does the document ask the same question as the query?",
 +    "evidence": "Does the document contain evidence that supports or refutes the claim in the query?",
 +    "cited": "Would a paper titled as the query cite the document?",
++    "related": "Is the document related to the query?",
++    "exact": "Is the document dedicated to the query, and does it contain the exact answer?",
++    "answer_p1": "Does the document contain an answer to the query?",
++    "answer_p2": "Can the query be answered using the document?",
 +}
 +for _qid, _q in _TASK_QUESTIONS.items():
 +    TEMPLATES[_qid] = (
@@ -311,7 +386,7 @@ index 30e4487..e8b5966 100644
  DOC = "\x00DOC\x00"  # placeholder: the prompt is rendered once around it, the passage tokens go in between
  
  
-@@ -61,6 +73,12 @@ class PromptedJudge(_YesNoReranker):
+@@ -61,6 +77,12 @@ class PromptedJudge(_YesNoReranker):
              raise ValueError(f"mode must be 'chat' or 'completion', not '{mode}'")
          super().__init__(name, model_id, revision, max_length, batch_size, dtype, device)
          self.mode = mode
@@ -325,7 +400,7 @@ index 30e4487..e8b5966 100644
          self.chat_user, self.completion = TEMPLATES[question]
          self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, padding_side="left")
 diff --git a/src/cdm/rerankers/system_one.py b/src/cdm/rerankers/system_one.py
-index 19ce4c5..a57a506 100644
+index 19ce4c5..a69b710 100644
 --- a/src/cdm/rerankers/system_one.py
 +++ b/src/cdm/rerankers/system_one.py
 @@ -357,6 +357,15 @@ class KevBackend:
@@ -344,3 +419,45 @@ index 19ce4c5..a57a506 100644
          self.checkpoint = Checkpoint(self.ref)
          opts = LoadOptions(dtype={None: None, "float32": torch.float32, "bfloat16": torch.bfloat16}[dtype])
          self.tokenizer, self.model = self.checkpoint.load(device, opts)
+@@ -433,6 +442,7 @@ class SystemOneReranker(Reranker):
+         window: int = 0,
+         primitive: str = "noul",
+         batch_size: Optional[int] = None,
++        order: str = "bm25",
+         **backend_params: Any,
+     ):
+         if primitive != "noul":
+@@ -441,6 +451,9 @@ class SystemOneReranker(Reranker):
+         self.model_id = model_id
+         self.window = window
+         self.joint = window != 1
++        # [CS291A] order="reverse": candidates enter the state in reverse BM25 order (probabilities are mapped back
++        # before the tie-break, so ties still break by BM25 rank).
++        self.order = order
+         self.primitive = primitive
+         if batch_size is not None:
+             backend_params["batch_size"] = batch_size
+@@ -473,6 +486,15 @@ class SystemOneReranker(Reranker):
+         self._last_truncated = 0
+         if not passages:  # a query without candidates (one in NFCorpus has no BM25 hit): nothing to ask
+             return Scores(scores=[], probs=[], raw=[])
++        if self.order == "reverse":
++            self.order = "bm25"
++            try:
++                inner = self.score(query, passages[::-1], phrasing)
++            finally:
++                self.order = "reverse"
++            probs = inner.probs[::-1]
++            raw = [{**r, "reversed": True} for r in (inner.raw or [])]
++            return Scores(scores=[p - 1e-6 * i for i, p in enumerate(probs)], probs=probs, raw=raw)
+         size = self.window or len(passages)
+         pending = [(i, passages[i : i + size]) for i in range(0, len(passages), size)]
+         records: List[Dict[str, Any]] = []
+@@ -527,6 +549,7 @@ class SystemOneReranker(Reranker):
+         d = super().describe()
+         d.update(
+             window=self.window,
++            order=self.order,
+             primitive=self.primitive,
+             **self.backend.describe(),
+             state_format='{"query": q, "documents": {"D1": d1, ...}}',

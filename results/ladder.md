@@ -1,0 +1,11 @@
+Question strictness and paraphrases (TREC DL grades: 1 related, 2 answers, 3 dedicated + exact): nDCG@10 ×100 averaged over DL19, DL20, TREC-COVID, DBPedia, and ECE on judged DL19/DL20 pairs at grade ≥ 2. *answer* = the paper's question, *s1rank* = S1Rank's.
+
+| System | related nDCG / ECE | s1rank nDCG / ECE | answer nDCG / ECE | answer_p1 nDCG / ECE | answer_p2 nDCG / ECE | exact nDCG / ECE |
+|---|---|---|---|---|---|---|
+| Qwen3-0.6B (untuned) | – | 31.8 / 0.705 | 35.5 / 0.705 | – | – | – |
+| Kev-0.6B isolated | – | 35.6 / 0.537 | 36.2 / 0.462 | – | – | – |
+| Qwen3-Reranker-0.6B (instruction) | – | – | 65.6 / 0.426 | – | – | – |
+| Qwen3-8B (untuned) | – | 63.2 / 0.368 | 60.0 / 0.226 | – | – | – |
+| Kev-8B isolated | – | 63.5 / 0.251 | 62.9 / 0.123 | – | – | – |
+| Kev-8B joint | – | – | 51.8 / 0.109 | – | – | – |
+| Qwen3-Reranker-8B (instruction) | – | – | 67.5 / 0.156 | – | – | – |

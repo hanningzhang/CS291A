@@ -103,63 +103,97 @@ split, which DL19/20 do not cover (they only share the corpus). A fact-check of 
 
 ![task questions](results/figures/fig3_task_questions.png)
 
-### 4.1 Reproduction (7 collections)
+### 4.1 Reproduction (TREC DL 2019–2023 + 5 BEIR sets; Avg7 = our original scope, Avg10 = the paper's Table 1 average)
 
 nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *ours*: our rerun (in brackets: ours − paper).
 
-| System | Source | DL19 | DL20 | COVID | NFC | SciF | Touché | DBP | Avg7 | Δ Avg7 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| BM25 | paper | 50.6 | 48.0 | 59.5 | 32.2 | 67.9 | 44.2 | 31.8 | 47.7 | |
-| BM25 | **ours** | 50.6 (+0.0) | 48.0 (+0.0) | 59.5 (+0.0) | 32.2 (+0.0) | 67.9 (+0.0) | 44.2 (+0.0) | 31.8 (+0.0) | 47.7 | +0.0 |
-| Qwen3-0.6B (untuned) | paper | 43.3 | 32.7 | 50.9 | 15.1 | 14.2 | 16.8 | 15.3 | 26.9 | |
-| Qwen3-0.6B (untuned) | **ours** | 43.4 (+0.1) | 32.8 (+0.1) | 50.7 (-0.2) | 15.2 (+0.1) | 14.2 (+0.1) | 16.7 (-0.1) | 15.3 (-0.0) | 26.9 | +0.0 |
-| Kev-0.6B joint | paper | 23.3 | 15.1 | 36.8 | 12.4 | 4.5 | 5.2 | 8.4 | 15.1 | |
-| Kev-0.6B joint | **ours** | 23.1 (-0.2) | 15.1 (+0.0) | 36.8 (-0.1) | 12.4 (+0.0) | 4.6 (+0.1) | 5.2 (+0.0) | 8.3 (-0.1) | 15.1 | -0.0 |
-| Kev-0.6B isolated | paper | 35.3 | 30.5 | 55.9 | 16.5 | 15.5 | 14.1 | 22.9 | 27.3 | |
-| Kev-0.6B isolated | **ours** | 35.3 (-0.0) | 30.5 (-0.0) | 56.1 (+0.1) | 16.5 (-0.0) | 15.4 (-0.1) | 14.1 (+0.0) | 23.0 (+0.0) | 27.3 | -0.0 |
-| Qwen3-Reranker-0.6B | paper | 69.5 | 64.0 | 86.2 | 36.4 | 76.6 | 35.7 | 42.7 | 58.7 | |
-| Qwen3-Reranker-0.6B | **ours** | 69.5 (+0.0) | 64.1 (+0.0) | 86.1 (-0.1) | 36.3 (-0.0) | 76.6 (+0.0) | 35.8 (+0.1) | 42.7 (-0.0) | 58.7 | -0.0 |
-| Qwen3-8B (untuned) | paper | 67.3 | 63.7 | 77.6 | 32.7 | 73.3 | 25.5 | 31.6 | 53.1 | |
-| Qwen3-8B (untuned) | **ours** | 67.3 (+0.0) | 63.7 (+0.0) | 77.5 (-0.1) | 32.7 (+0.0) | 73.3 (+0.0) | 25.5 (+0.0) | 31.6 (+0.0) | 53.1 | -0.0 |
-| Kev-8B joint | paper | 62.7 | 55.2 | 53.1 | 20.4 | 17.9 | 12.3 | 36.2 | 36.8 | |
-| Kev-8B joint | **ours** | 62.7 (+0.0) | 55.2 (+0.0) | 53.1 (+0.0) | 20.4 (+0.0) | 17.9 (+0.0) | 12.3 (+0.0) | 36.2 (+0.0) | 36.8 | +0.0 |
-| Kev-8B isolated | paper | 69.0 | 63.1 | 80.6 | 33.8 | 69.8 | 25.2 | 39.0 | 54.3 | |
-| Kev-8B isolated | **ours** | 69.0 (+0.0) | 63.1 (+0.0) | 80.6 (+0.0) | 33.8 (+0.0) | 69.8 (+0.0) | 25.2 (+0.0) | 39.0 (+0.0) | 54.3 | +0.0 |
-| Qwen3-Reranker-8B | paper | 73.2 | 66.8 | 84.0 | 37.3 | 79.9 | 43.1 | 46.2 | 61.5 | |
-| Qwen3-Reranker-8B | **ours** | 73.2 (+0.0) | 66.8 (+0.0) | 84.0 (+0.0) | 37.3 (+0.0) | 79.9 (+0.0) | 43.1 (+0.0) | 46.2 (+0.0) | 61.5 | +0.0 |
-| Jev joint | paper | 73.0 | 70.9 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | |
-| Jev joint | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
-| Jev isolated | paper | 71.1 | 68.1 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | |
-| Jev isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
-| Qwen3-0.6B (untuned), S1Rank q. | paper | 32.6 | 30.1 | 50.3 | 16.2 | 18.8 | 11.5 | 14.3 | 24.8 | |
-| Qwen3-0.6B (untuned), S1Rank q. | **ours** | 32.5 (-0.1) | 30.1 (-0.1) | 50.5 (+0.2) | 16.2 (-0.0) | 18.7 (-0.1) | 11.5 (+0.0) | 14.2 (-0.1) | 24.8 | -0.0 |
-| Kev-0.6B isolated, S1Rank q. | paper | 33.4 | 29.3 | 58.2 | 17.0 | 16.2 | 13.0 | 21.5 | 26.9 | |
-| Kev-0.6B isolated, S1Rank q. | **ours** | 33.4 (+0.0) | 29.3 (-0.0) | 58.2 (+0.0) | 16.9 (-0.0) | 16.2 (-0.0) | 13.0 (-0.0) | 21.5 (+0.0) | 26.9 | -0.0 |
-| Qwen3-8B (untuned), S1Rank q. | paper | 70.4 | 64.9 | 80.2 | 34.1 | 72.8 | 24.0 | 37.1 | 54.8 | |
-| Qwen3-8B (untuned), S1Rank q. | **ours** | 70.4 (+0.0) | 64.9 (+0.0) | 80.2 (+0.0) | 34.1 (+0.0) | 72.8 (+0.0) | 24.0 (-0.0) | 37.1 (-0.0) | 54.8 | -0.0 |
-| Kev-8B isolated, S1Rank q. | paper | 71.2 | 62.1 | 80.8 | 35.2 | 73.9 | 26.5 | 40.0 | 55.7 | |
-| Kev-8B isolated, S1Rank q. | **ours** | 71.2 (+0.0) | 62.1 (+0.0) | 80.8 (+0.0) | 35.2 (+0.0) | 73.9 (+0.0) | 26.5 (+0.0) | 40.0 (+0.0) | 55.7 | +0.0 |
-| Jev joint, S1Rank q. | paper | 73.3 | 71.4 | 85.0 | 38.2 | 81.0 | 39.9 | 46.8 | 62.2 | |
-| Jev joint, S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |
+| System | Source | DL19 | DL20 | DL21 | DL22 | DL23 | COVID | NFC | SciF | Touché | DBP | Avg7 | Avg10 | Δ Avg7 | Δ Avg10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| BM25 | paper | 50.6 | 48.0 | 44.6 | 26.9 | 26.2 | 59.5 | 32.2 | 67.9 | 44.2 | 31.8 | 47.7 | 43.2 | | |
+| BM25 | **ours** | 50.6 (+0.0) | 48.0 (+0.0) | 44.6 (+0.0) | 26.9 (+0.0) | 26.2 (+0.0) | 59.5 (+0.0) | 32.2 (+0.0) | 67.9 (+0.0) | 44.2 (+0.0) | 31.8 (+0.0) | 47.7 | 43.2 | +0.0 | +0.0 |
+| Qwen3-0.6B (untuned) | paper | 43.3 | 32.7 | 37.7 | 22.1 | 17.9 | 50.9 | 15.1 | 14.2 | 16.8 | 15.3 | 26.9 | 26.6 | | |
+| Qwen3-0.6B (untuned) | **ours** | 43.4 (+0.1) | 32.8 (+0.1) | pending | pending | pending | 50.7 (-0.2) | 15.2 (+0.1) | 14.2 (+0.1) | 16.7 (-0.1) | 15.3 (-0.0) | 26.9 | – | +0.0 |  |
+| Kev-0.6B joint | paper | 23.3 | 15.1 | 20.4 | 12.8 | 12.1 | 36.8 | 12.4 | 4.5 | 5.2 | 8.4 | 15.1 | 15.1 | | |
+| Kev-0.6B joint | **ours** | 23.1 (-0.2) | 15.1 (+0.0) | pending | pending | pending | 36.8 (-0.1) | 12.4 (+0.0) | 4.6 (+0.1) | 5.2 (+0.0) | 8.3 (-0.1) | 15.1 | – | -0.0 |  |
+| Kev-0.6B isolated | paper | 35.3 | 30.5 | 40.1 | 22.8 | 19.0 | 55.9 | 16.5 | 15.5 | 14.1 | 22.9 | 27.3 | 27.3 | | |
+| Kev-0.6B isolated | **ours** | 35.3 (-0.0) | 30.5 (-0.0) | pending | pending | pending | 56.1 (+0.1) | 16.5 (-0.0) | 15.4 (-0.1) | 14.1 (+0.0) | 23.0 (+0.0) | 27.3 | – | -0.0 |  |
+| Qwen3-Reranker-0.6B | paper | 69.5 | 64.0 | 65.2 | 46.4 | 38.8 | 86.2 | 36.4 | 76.6 | 35.7 | 42.7 | 58.7 | 56.1 | | |
+| Qwen3-Reranker-0.6B | **ours** | 69.5 (+0.0) | 64.1 (+0.0) | pending | pending | pending | 86.1 (-0.1) | 36.3 (-0.0) | 76.6 (+0.0) | 35.8 (+0.1) | 42.7 (-0.0) | 58.7 | – | -0.0 |  |
+| Qwen3-8B (untuned) | paper | 67.3 | 63.7 | 62.0 | 38.3 | 39.0 | 77.6 | 32.7 | 73.3 | 25.5 | 31.6 | 53.1 | 51.1 | | |
+| Qwen3-8B (untuned) | **ours** | 67.3 (+0.0) | 63.7 (+0.0) | pending | pending | pending | 77.5 (-0.1) | 32.7 (+0.0) | 73.3 (+0.0) | 25.5 (+0.0) | 31.6 (+0.0) | 53.1 | – | -0.0 |  |
+| Kev-8B joint | paper | 62.7 | 55.2 | 59.1 | 35.5 | 34.3 | 53.1 | 20.4 | 17.9 | 12.3 | 36.2 | 36.8 | 38.7 | | |
+| Kev-8B joint | **ours** | 62.7 (+0.0) | 55.2 (+0.0) | pending | pending | pending | 53.1 (+0.0) | 20.4 (+0.0) | 17.9 (+0.0) | 12.3 (+0.0) | 36.2 (+0.0) | 36.8 | – | +0.0 |  |
+| Kev-8B isolated | paper | 69.0 | 63.1 | 61.9 | 38.6 | 36.4 | 80.6 | 33.8 | 69.8 | 25.2 | 39.0 | 54.3 | 51.7 | | |
+| Kev-8B isolated | **ours** | 69.0 (+0.0) | 63.1 (+0.0) | pending | pending | pending | 80.6 (+0.0) | 33.8 (+0.0) | 69.8 (+0.0) | 25.2 (+0.0) | 39.0 (+0.0) | 54.3 | – | +0.0 |  |
+| Qwen3-Reranker-8B | paper | 73.2 | 66.8 | 67.0 | 51.2 | 45.2 | 84.0 | 37.3 | 79.9 | 43.1 | 46.2 | 61.5 | 59.4 | | |
+| Qwen3-Reranker-8B | **ours** | 73.2 (+0.0) | 66.8 (+0.0) | pending | pending | pending | 84.0 (+0.0) | 37.3 (+0.0) | 79.9 (+0.0) | 43.1 (+0.0) | 46.2 (+0.0) | 61.5 | – | +0.0 |  |
+| Qwen3.5-0.8B (untuned) | paper | 46.0 | 41.2 | 52.1 | 28.1 | 27.9 | 59.2 | 18.3 | 27.0 | 16.4 | 22.3 | 32.9 | 33.9 | | |
+| Qwen3.5-0.8B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-0.8B joint | paper | 37.9 | 33.8 | 41.0 | 21.3 | 20.0 | 46.2 | 20.3 | 30.0 | 12.0 | 16.4 | 28.1 | 27.9 | | |
+| Kev-0.8B joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-0.8B isolated | paper | 41.8 | 38.4 | 47.9 | 24.7 | 23.9 | 68.1 | 19.2 | 31.5 | 16.5 | 29.9 | 35.1 | 34.2 | | |
+| Kev-0.8B isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Prism-0.8B (reranker FT) | paper | 72.3 | 67.7 | 66.3 | 47.0 | 43.7 | 84.2 | 36.1 | 76.3 | 35.6 | 41.7 | 59.1 | 57.1 | | |
+| Prism-0.8B (reranker FT) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Qwen3.5-4B (untuned) | paper | 67.9 | 64.0 | 65.9 | 42.3 | 40.4 | 78.0 | 33.3 | 74.1 | 25.0 | 33.0 | 53.6 | 52.4 | | |
+| Qwen3.5-4B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-4B joint | paper | 62.5 | 63.2 | 60.8 | 37.0 | 36.3 | 75.3 | 29.3 | 58.4 | 19.9 | 39.8 | 49.8 | 48.2 | | |
+| Kev-4B joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-4B isolated | paper | 62.7 | 62.9 | 60.9 | 37.9 | 34.5 | 78.0 | 32.0 | 67.7 | 23.4 | 39.0 | 52.2 | 49.9 | | |
+| Kev-4B isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Prism-4B (reranker FT) | paper | 74.4 | 68.9 | 70.3 | 50.1 | 46.2 | 84.6 | 37.4 | 76.9 | 34.3 | 43.7 | 60.0 | 58.7 | | |
+| Prism-4B (reranker FT) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Qwen3.5-9B (untuned) | paper | 67.3 | 65.9 | 66.1 | 43.7 | 39.9 | 77.8 | 33.3 | 76.0 | 26.3 | 34.5 | 54.4 | 53.1 | | |
+| Qwen3.5-9B (untuned) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-9B joint | paper | 62.2 | 62.3 | 60.5 | 37.7 | 36.5 | 76.8 | 31.4 | 56.0 | 23.7 | 36.1 | 49.8 | 48.3 | | |
+| Kev-9B joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-9B isolated | paper | 63.3 | 64.0 | 60.1 | 38.7 | 34.8 | 75.9 | 33.3 | 71.7 | 21.9 | 35.6 | 52.2 | 49.9 | | |
+| Kev-9B isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Clef-Flash joint | paper | 67.5 | 67.4 | 63.9 | 42.9 | 41.2 | 80.9 | 34.1 | 62.4 | 20.0 | 37.5 | 52.8 | 51.8 | | |
+| Clef-Flash joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Clef-Flash isolated | paper | 67.8 | 69.6 | 64.5 | 43.8 | 43.1 | 80.5 | 36.1 | 68.1 | 23.4 | 40.8 | 55.2 | 53.8 | | |
+| Clef-Flash isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Prism-9B (reranker FT) | paper | 74.0 | 71.1 | 71.0 | 51.6 | 44.2 | 83.0 | 37.2 | 79.8 | 34.7 | 43.2 | 60.4 | 59.0 | | |
+| Prism-9B (reranker FT) | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Jev joint | paper | 73.0 | 70.9 | 70.7 | 50.3 | 46.1 | 83.3 | 37.8 | 80.3 | 33.5 | 45.5 | 60.6 | 59.1 | | |
+| Jev joint | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Jev isolated | paper | 71.1 | 68.1 | 68.5 | 47.2 | 45.2 | 82.4 | 37.2 | 79.1 | 31.3 | 41.3 | 58.7 | 57.1 | | |
+| Jev isolated | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Qwen3-0.6B (untuned), S1Rank q. | paper | 32.6 | 30.1 | 32.5 | 17.3 | 14.3 | 50.3 | 16.2 | 18.8 | 11.5 | 14.3 | 24.8 | 23.8 | | |
+| Qwen3-0.6B (untuned), S1Rank q. | **ours** | 32.5 (-0.1) | 30.1 (-0.1) | pending | pending | pending | 50.5 (+0.2) | 16.2 (-0.0) | 18.7 (-0.1) | 11.5 (+0.0) | 14.2 (-0.1) | 24.8 | – | -0.0 |  |
+| Kev-0.6B joint, S1Rank q. | paper | 18.4 | 13.9 | 19.1 | 12.3 | 11.0 | 34.0 | 12.0 | 1.1 | 4.5 | 6.1 | 12.9 | 13.2 | | |
+| Kev-0.6B joint, S1Rank q. | **ours** | 18.4 (+0.0) | 13.9 (+0.0) | pending | pending | pending | 34.0 (+0.0) | pending | pending | pending | pending | – | – |  |  |
+| Kev-0.6B isolated, S1Rank q. | paper | 33.4 | 29.3 | 39.8 | 22.5 | 18.8 | 58.2 | 17.0 | 16.2 | 13.0 | 21.5 | 26.9 | 27.0 | | |
+| Kev-0.6B isolated, S1Rank q. | **ours** | 33.4 (+0.0) | 29.3 (-0.0) | pending | pending | pending | 58.2 (+0.0) | 16.9 (-0.0) | 16.2 (-0.0) | 13.0 (-0.0) | 21.5 (+0.0) | 26.9 | – | -0.0 |  |
+| Qwen3-8B (untuned), S1Rank q. | paper | 70.4 | 64.9 | 65.8 | 41.4 | 42.1 | 80.2 | 34.1 | 72.8 | 24.0 | 37.1 | 54.8 | 53.3 | | |
+| Qwen3-8B (untuned), S1Rank q. | **ours** | 70.4 (+0.0) | 64.9 (+0.0) | pending | pending | pending | 80.2 (+0.0) | 34.1 (+0.0) | 72.8 (+0.0) | 24.0 (-0.0) | 37.1 (-0.0) | 54.8 | – | -0.0 |  |
+| Kev-8B joint, S1Rank q. | paper | 63.4 | 57.7 | 60.1 | 37.5 | 35.7 | 48.2 | 19.8 | 19.2 | 9.7 | 36.7 | 36.4 | 38.8 | | |
+| Kev-8B joint, S1Rank q. | **ours** | 63.4 (+0.0) | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
+| Kev-8B isolated, S1Rank q. | paper | 71.2 | 62.1 | 61.4 | 38.6 | 37.6 | 80.8 | 35.2 | 73.9 | 26.5 | 40.0 | 55.7 | 52.7 | | |
+| Kev-8B isolated, S1Rank q. | **ours** | 71.2 (+0.0) | 62.1 (+0.0) | pending | pending | pending | 80.8 (+0.0) | 35.2 (+0.0) | 73.9 (+0.0) | 26.5 (+0.0) | 40.0 (+0.0) | 55.7 | – | +0.0 |  |
+| Jev joint, S1Rank q. | paper | 73.3 | 71.4 | 72.2 | 50.0 | 46.8 | 85.0 | 38.2 | 81.0 | 39.9 | 46.8 | 62.2 | 60.5 | | |
+| Jev joint, S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | pending | pending | pending | – | – |  |  |
 
 #### Calibration (RQ2 metrics)
 
 Calibration of P(relevant) on the judged pairs of TREC DL (relevant = grade >= 2): expected calibration error (15 bins) and Brier score, per collection (the paper's Table 3 averages DL19-23).
 
-| System | ECE DL19 paper | ECE DL19 ours | ECE DL20 paper | ECE DL20 ours | Brier DL19 paper | Brier DL19 ours | Brier DL20 paper | Brier DL20 ours |
-|---|---|---|---|---|---|---|---|---|
-| Qwen3-0.6B (untuned) | 0.625 | 0.625 | 0.786 | 0.786 | 0.625 | 0.625 | 0.785 | 0.785 |
-| Kev-0.6B joint | 0.395 | 0.395 | 0.531 | 0.531 | 0.379 | 0.379 | 0.459 | 0.459 |
-| Kev-0.6B isolated | 0.409 | 0.408 | 0.516 | 0.516 | 0.408 | 0.408 | 0.467 | 0.467 |
-| Qwen3-Reranker-0.6B | 0.390 | 0.390 | 0.462 | 0.462 | 0.381 | 0.381 | 0.426 | 0.426 |
-| Qwen3-8B (untuned) | 0.229 | 0.229 | 0.222 | 0.222 | 0.232 | 0.232 | 0.222 | 0.222 |
-| Kev-8B joint | 0.102 | 0.102 | 0.116 | 0.116 | 0.185 | 0.185 | 0.174 | 0.174 |
-| Kev-8B isolated | 0.119 | 0.119 | 0.127 | 0.127 | 0.171 | 0.171 | 0.166 | 0.166 |
-| Qwen3-Reranker-8B | 0.123 | 0.123 | 0.188 | 0.189 | 0.169 | 0.169 | 0.177 | 0.177 |
-| Qwen3-0.6B (untuned), S1Rank q. | 0.625 | 0.625 | 0.785 | 0.785 | 0.625 | 0.625 | 0.785 | 0.785 |
-| Kev-0.6B isolated, S1Rank q. | 0.468 | 0.468 | 0.606 | 0.606 | 0.461 | 0.461 | 0.563 | 0.563 |
-| Qwen3-8B (untuned), S1Rank q. | 0.336 | 0.336 | 0.401 | 0.401 | 0.335 | 0.335 | 0.396 | 0.396 |
-| Kev-8B isolated, S1Rank q. | 0.241 | 0.241 | 0.261 | 0.261 | 0.242 | 0.242 | 0.240 | 0.240 |
+| System | ECE DL19 paper / ours | ECE DL20 paper / ours | ECE DL21 paper / ours | ECE DL22 paper / ours | ECE DL23 paper / ours | ECE DL19-23 mean paper / ours | Brier DL19-23 mean paper / ours |
+|---|---|---|---|---|---|---|---|
+| Qwen3-0.6B (untuned) | 0.625 / 0.625 | 0.786 / 0.786 | 0.684 / – | 0.843 / – | 0.812 / – | 0.750 / pending | 0.750 / pending |
+| Kev-0.6B joint | 0.395 / 0.395 | 0.531 / 0.531 | 0.450 / – | 0.584 / – | 0.554 / – | 0.503 / pending | 0.441 / pending |
+| Kev-0.6B isolated | 0.409 / 0.408 | 0.516 / 0.516 | 0.453 / – | 0.574 / – | 0.562 / – | 0.503 / pending | 0.463 / pending |
+| Qwen3-Reranker-0.6B | 0.390 / 0.390 | 0.462 / 0.462 | 0.542 / – | 0.572 / – | 0.589 / – | 0.511 / pending | 0.481 / pending |
+| Qwen3-8B (untuned) | 0.229 / 0.229 | 0.222 / 0.222 | 0.262 / – | 0.182 / – | 0.261 / – | 0.231 / pending | 0.233 / pending |
+| Kev-8B joint | 0.102 / 0.102 | 0.116 / 0.116 | 0.133 / – | 0.076 / – | 0.137 / – | 0.113 / pending | 0.177 / pending |
+| Kev-8B isolated | 0.119 / 0.119 | 0.127 / 0.127 | 0.175 / – | 0.142 / – | 0.207 / – | 0.154 / pending | 0.191 / pending |
+| Qwen3-Reranker-8B | 0.123 / 0.123 | 0.188 / 0.189 | 0.309 / – | 0.298 / – | 0.365 / – | 0.257 / pending | 0.238 / pending |
+| Qwen3-0.6B (untuned), S1Rank q. | 0.625 / 0.625 | 0.785 / 0.785 | 0.684 / – | 0.843 / – | 0.812 / – | 0.750 / pending | 0.750 / pending |
+| Kev-0.6B joint, S1Rank q. | 0.463 / 0.463 | 0.617 / 0.617 | 0.542 / – | 0.682 / – | 0.653 / – | 0.591 / pending | 0.539 / pending |
+| Kev-0.6B isolated, S1Rank q. | 0.468 / 0.468 | 0.606 / 0.606 | 0.531 / – | 0.655 / – | 0.637 / – | 0.579 / pending | 0.543 / pending |
+| Qwen3-8B (untuned), S1Rank q. | 0.336 / 0.336 | 0.401 / 0.401 | 0.399 / – | 0.364 / – | 0.416 / – | 0.383 / pending | 0.380 / pending |
+| Kev-8B joint, S1Rank q. | 0.182 / 0.182 | 0.219 / – | 0.263 / – | 0.256 / – | 0.293 / – | 0.243 / pending | 0.248 / pending |
+| Kev-8B isolated, S1Rank q. | 0.241 / 0.241 | 0.261 / 0.261 | 0.306 / – | 0.276 / – | 0.332 / – | 0.283 / pending | 0.269 / pending |
 
 ### 4.2 Extension (other MTEB-R / BEIR sets, sampled queries)
 
@@ -172,14 +206,14 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Qwen3-0.6B, task q. | 16.1 | 22.2 | 7.6 | 6.9 | 33.5 | 4.3 | 6.4 | 5.3 | 5.0 | 11.9 |
 | Kev-0.6B isolated, answer q. | 19.4 | 24.4 | 7.3 | 0.6 | 62.1 | 7.6 | 17.1 | 7.6 | 11.4 | 17.5 |
 | Kev-0.6B isolated, task q. | 19.4 | 24.4 | 7.3 | 6.3 | 70.1 | 5.6 | 15.6 | 4.6 | 12.8 | 18.4 |
-| Kev-0.6B joint, answer q. | 5.3 | 4.6 | 2.2 | 1.7 | 58.3 | 2.2 | – | – | – | – |
+| Kev-0.6B joint, answer q. | 5.3 | 4.6 | 2.2 | 1.7 | 58.3 | 2.2 | – | 1.1 | – | – |
 | Kev-0.6B joint, task q. | 5.3 | 4.6 | 2.2 | 2.1 | 54.7 | 2.5 | 11.1 | 3.7 | – | – |
 | Qwen3-Reranker-0.6B, web instr. | 51.1 | 77.6 | 39.5 | 68.9 | 88.3 | 20.2 | 86.0 | 31.6 | 39.0 | 55.8 |
 | Qwen3-Reranker-0.6B, task instr. | 53.2 | 79.3 | 42.6 | 75.5 | 86.9 | 21.5 | 88.5 | 36.4 | 41.8 | 58.4 |
 | Qwen3-8B, answer q. | 45.6 | 53.1 | 29.7 | 15.0 | 68.7 | 17.0 | 49.1 | 15.6 | 17.8 | 34.6 |
 | Qwen3-8B, task q. | 45.6 | 53.1 | 29.7 | 36.4 | 83.9 | 16.9 | 45.6 | 15.0 | 24.3 | 38.9 |
-| Kev-8B isolated, answer q. | 45.6 | 50.2 | 32.4 | 15.0 | 77.6 | 18.4 | – | 15.3 | – | – |
-| Kev-8B isolated, task q. | 45.6 | 50.2 | 32.4 | 35.9 | 84.4 | 19.5 | 42.7 | 15.8 | – | – |
+| Kev-8B isolated, answer q. | 45.6 | 50.2 | 32.4 | 15.0 | 77.6 | 18.4 | 43.5 | 15.3 | – | – |
+| Kev-8B isolated, task q. | 45.6 | 50.2 | 32.4 | 35.9 | 84.4 | 19.5 | 42.7 | 15.8 | 31.8 | 39.8 |
 | Qwen3-Reranker-8B, web instr. | 57.2 | 78.8 | 45.4 | 79.4 | 85.8 | 23.4 | 88.5 | 36.5 | 39.8 | 59.4 |
 | Qwen3-Reranker-8B, task instr. | 63.9 | 81.0 | 49.3 | 82.9 | 90.2 | 26.6 | 89.6 | 37.2 | 44.7 | 62.8 |
 
@@ -240,14 +274,14 @@ Paper value inside our 95% CI: 84 of 84 cells.
 |---|---|---|---|---|---|---|---|---|---|---|
 | ∗ reranker − Kev isolated | **+31.7** | **+53.2** | **+32.2** | **+68.3** | **+26.2** | **+12.6** | **+68.9** | **+24.0** | **+27.6** | 9/9 |
 | † Kev isolated − untuned | +3.3 | +2.2 | -0.3 | **-5.6** | **+20.3** | **+3.4** | **+10.6** | **+6.1** | **+6.8** | 6/9 |
-| ‡ Kev joint − isolated | **-14.2** | **-19.8** | **-5.1** | **+1.1** | **-3.8** | **-5.3** | – | – | – | 6/6 |
+| ‡ Kev joint − isolated | **-14.2** | **-19.8** | **-5.1** | **+1.1** | **-3.8** | **-5.3** | – | **-6.5** | – | 7/7 |
 
 **Qwen3-8B**
 
 | Test | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack | significant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ∗ reranker − Kev isolated | **+11.6** | **+28.5** | **+13.1** | **+64.5** | **+8.2** | **+4.9** | – | **+21.2** | – | 7/7 |
-| † Kev isolated − untuned | +0.0 | **-2.9** | **+2.7** | -0.1 | **+8.9** | **+1.4** | – | -0.3 | – | 4/7 |
+| ∗ reranker − Kev isolated | **+11.6** | **+28.5** | **+13.1** | **+64.5** | **+8.2** | **+4.9** | **+45.0** | **+21.2** | – | 8/8 |
+| † Kev isolated − untuned | +0.0 | **-2.9** | **+2.7** | -0.1 | **+8.9** | **+1.4** | **-5.6** | -0.3 | – | 5/8 |
 
 
 #### Extension: task-specific minus the paper's question/instruction (nDCG@10 ×100, paired t-test)
@@ -259,14 +293,54 @@ Datasets where the task question equals the paper's one (NQ, HotpotQA, FiQA for 
 | Qwen3-0.6B | = | = | = | +0.7 | -8.3* | +0.1 | -0.1 | +3.8* | +0.3 |
 | Qwen3-8B | = | = | = | +21.4* | +15.1* | -0.1 | -3.5* | -0.6 | +6.5* |
 | Kev-0.6B isolated | = | = | = | +5.6* | +8.0* | -2.0* | -1.5 | -3.0* | +1.3* |
-| Kev-8B isolated | = | = | = | +20.9* | +6.7* | +1.1* | – | +0.5 | – |
+| Kev-8B isolated | = | = | = | +20.9* | +6.7* | +1.1* | -0.8 | +0.5 | – |
 | Qwen3-Reranker-0.6B | +2.1* | +1.7* | +3.0* | +6.6* | -1.4* | +1.4* | +2.5* | +4.8* | +2.8* |
 | Qwen3-Reranker-8B | +6.7* | +2.3* | +3.9* | +3.5* | +4.4* | +3.2* | +1.1* | +0.6 | +4.9* |
+
+## 5. Further experiments (beyond the paper)
+
+### 5.1 Task-specific wording on the paper's own BEIR sets
+
+Task-specific wording on the paper's own BEIR sets (nDCG@10 ×100, all queries): Qwen3-Reranker with each dataset's MTEB instruction; untuned/Kev with the evidence question on SciFact (claims).
+
+| System | COVID paper wording → task | NFC paper wording → task | SciF paper wording → task | Touché paper wording → task | DBP paper wording → task |
+|---|---|---|---|---|---|
+| Qwen3-Reranker-0.6B | 86.1 → 87.8 (+1.7) | 36.3 → 36.1 (-0.2) | 76.6 → 77.3 (+0.7) | 35.8 → 43.5 (+7.8) | 42.7 → 44.7 (+2.0) |
+| Qwen3-Reranker-8B | 84.0 → 86.1 (+2.1) | – | – | – | – |
+| Qwen3-0.6B (SciFact: evidence q.) | – | – | 14.2 → 14.7 (+0.5) | – | – |
+| Qwen3-8B (SciFact: evidence q.) | – | – | 73.3 → 70.2 (-3.1) | – | – |
+
+### 5.2 Question strictness ladder and paraphrases (calibration follows the grade the question names?)
+
+Question strictness and paraphrases (TREC DL grades: 1 related, 2 answers, 3 dedicated + exact): nDCG@10 ×100 averaged over DL19, DL20, TREC-COVID, DBPedia, and ECE on judged DL19/DL20 pairs at grade ≥ 2. *answer* = the paper's question, *s1rank* = S1Rank's.
+
+| System | related nDCG / ECE | s1rank nDCG / ECE | answer nDCG / ECE | answer_p1 nDCG / ECE | answer_p2 nDCG / ECE | exact nDCG / ECE |
+|---|---|---|---|---|---|---|
+| Qwen3-0.6B (untuned) | – | 31.8 / 0.705 | 35.5 / 0.705 | – | – | – |
+| Kev-0.6B isolated | – | 35.6 / 0.537 | 36.2 / 0.462 | – | – | – |
+| Qwen3-Reranker-0.6B (instruction) | – | – | 65.6 / 0.426 | – | – | – |
+| Qwen3-8B (untuned) | – | 63.2 / 0.368 | 60.0 / 0.226 | – | – | – |
+| Kev-8B isolated | – | 63.5 / 0.251 | 62.9 / 0.123 | – | – | – |
+| Kev-8B joint | – | – | 51.8 / 0.109 | – | – | – |
+| Qwen3-Reranker-8B (instruction) | – | – | 67.5 / 0.156 | – | – | – |
+
+### 5.3 Does scale close the gap? Untuned Qwen3 judges from 0.6B to 32B
+
+Does scale close the gap? Untuned Qwen3 models of increasing size asked the paper's question (nDCG@10 ×100), against the 0.6B/8B reranker fine-tunes.
+
+| Untuned Qwen3, paper's question | DL19 | DL20 | DL21 | DL22 | DL23 | COVID | NFC | SciF | Touché | DBP | Avg7 | Avg10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0.6B | 43.4 | 32.8 | – | – | – | 50.7 | 15.2 | 14.2 | 16.7 | 15.3 | 26.9 | – |
+| 8B | 67.3 | 63.7 | – | – | – | 77.5 | 32.7 | 73.3 | 25.5 | 31.6 | 53.1 | – |
+| ref: Qwen3-Reranker-0.6B | 69.5 | 64.1 | – | – | – | 86.1 | 36.3 | 76.6 | 35.8 | 42.7 | 58.7 | – |
+| ref: Qwen3-Reranker-8B | 73.2 | 66.8 | – | – | – | 84.0 | 37.3 | 79.9 | 43.1 | 46.2 | 61.5 | – |
+
+
 
 All rows of our runs (incl. R@100, ECE, tokens, GPU time): `results/all_rows.csv`.
 <!-- RESULTS:END -->
 
-## 5. How to rerun
+## 6. How to rerun
 
 ```bash
 W=<work dir>; git clone https://github.com/KanishkaGD/decision-rerank $W/decision-rerank
@@ -277,7 +351,7 @@ sbatch -p batch -t 04:00:00 -J g1 repro/rerank_node.sbatch "qwen3-reranker-0.6b:
 repro/update_results.sh   # merge finished shards, rebuild results/*.md
 ```
 
-## 6. Status log
+## 7. Status log
 
 | Time (UTC) | Update |
 |---|---|
@@ -297,3 +371,4 @@ repro/update_results.sh   # merge finished shards, rebuild results/*.md
 | 2026-12-03 09:25 | Reproduction: Kev-8B isolated with the S1Rank question complete (avg 55.7 = paper); Kev-8B joint 6/7 (DBPedia running), every cell equal to the paper. Extension: Qwen3-Reranker-8B done (web instruction 59.4 avg, task instructions 62.8). The paper's comparisons hold on the new sets: reranker fine-tune > Kev isolated on 9/9 sets at 0.6B (Holm-significant) and on every finished set at 8B. Remaining: Kev-8B isolated + Kev-0.6B joint on the extension. |
 | 2026-12-03 09:29 | Figures for the slides in `results/figures/` (ours vs paper scatter; triplet bars on the paper's and the new sets; task-specific wording). Started TREC DL 2021–2023 (MS MARCO v2 index download + official top-100 pools) to cover all 10 of the paper's collections. Planning further extensions. |
 | 2026-12-03 09:56 | **Reproduction complete for every open-model system in scope**: Kev-8B joint 36.8 (= paper). All 4 × 2 triplet rows + the S1Rank-question ablation (4 rows) equal the paper on all 7 collections (max deviation 0.2 nDCG@10). Only Jev (no API key) is missing. MS MARCO v2 index for DL21–23 downloading (36 GB done). |
+| 2026-12-03 10:11 | Extensions launched (planned by a 3-lens design workflow): DL21–23 for every system (full 10-collection Tables 1/3/4); task wording on the paper's BEIR sets; Kev joint with the S1Rank question (last missing Qwen3 rows of Table 4); a question-strictness ladder (related / answer / exact + 2 paraphrases) for calibration; joint-collapse mechanism (window sweep k = 2…50, reversed order); Qwen3.5 triplets (untuned / Kev / Prism / Clef-Flash at 0.8B, 4B, 9B) and a scale curve of untuned Qwen3 judges (1.7B–32B) — weights downloading. CPU analyses (RQ2 cutoff/count check, joint anatomy, rerank depth, fusion, agreement, cost) running in parallel. |

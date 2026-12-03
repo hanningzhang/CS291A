@@ -13,9 +13,9 @@
 | Qwen3-0.6B, S1Rank q. | 32.5 [26.4, 39.2] ✓ | 30.1 [24.2, 36.1] ✓ | 50.5 [43.6, 57.6] ✓ | 16.2 [13.6, 19.0] ✓ | 18.7 [15.3, 22.2] ✓ | 11.5 [8.2, 15.1] ✓ | 14.2 [12.5, 15.9] ✓ |
 | Qwen3-8B, S1Rank q. | 70.4 [62.8, 77.6] ✓ | 64.9 [58.4, 71.1] ✓ | 80.2 [75.5, 84.9] ✓ | 34.1 [30.8, 37.6] ✓ | 72.8 [68.6, 76.9] ✓ | 24.0 [18.4, 29.7] ✓ | 37.1 [34.5, 39.8] ✓ |
 | Kev-0.6B isolated, S1Rank q. | 33.4 [25.0, 42.1] ✓ | 29.3 [22.8, 35.9] ✓ | 58.2 [50.9, 65.3] ✓ | 16.9 [14.2, 19.7] ✓ | 16.2 [13.1, 19.4] ✓ | 13.0 [9.6, 16.5] ✓ | 21.5 [19.3, 23.7] ✓ |
-| Kev-8B isolated, S1Rank q. | 71.2 [64.3, 77.8] ✓ | 62.1 [55.0, 69.0] ✓ | – | – | – | – | – |
+| Kev-8B isolated, S1Rank q. | 71.2 [64.3, 77.8] ✓ | 62.1 [55.0, 69.0] ✓ | 80.8 [75.7, 85.6] ✓ | – | – | – | – |
 
-Paper value inside our 95% CI: 76 of 76 cells.
+Paper value inside our 95% CI: 77 of 77 cells.
 
 ## Reproduction: paired t-tests per backbone (Holm over 7 collections, α = 0.05)
 
@@ -61,5 +61,7 @@ Datasets where the task question equals the paper's one (NQ, HotpotQA, FiQA for 
 | System | nq | hotpotqa | fiqa | arguana | quora | scidocs | fever | climate-fever | cqadupstack |
 |---|---|---|---|---|---|---|---|---|---|
 | Qwen3-0.6B | = | = | = | +0.7 | -8.3* | +0.1 | -0.1 | +3.8* | +0.3 |
-| Kev-0.6B isolated | = | = | = | +5.6* | +8.0* | -2.0* | – | – | – |
+| Qwen3-8B | = | = | = | +21.4* | – | – | – | – | – |
+| Kev-0.6B isolated | = | = | = | +5.6* | +8.0* | -2.0* | -1.5 | -3.0* | – |
 | Qwen3-Reranker-0.6B | +2.1* | +1.7* | +3.0* | +6.6* | -1.4* | +1.4* | +2.5* | +4.8* | +2.8* |
+| Qwen3-Reranker-8B | – | – | +3.9* | – | – | – | – | – | – |

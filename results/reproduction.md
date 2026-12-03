@@ -31,6 +31,6 @@ nDCG@10 ×100 on the BM25 top-100. *paper*: the authors' released results.csv; *
 | Qwen3-8B (untuned), S1Rank q. | paper | 70.4 | 64.9 | 80.2 | 34.1 | 72.8 | 24.0 | 37.1 | 54.8 | |
 | Qwen3-8B (untuned), S1Rank q. | **ours** | 70.4 (+0.0) | 64.9 (+0.0) | 80.2 (+0.0) | 34.1 (+0.0) | 72.8 (+0.0) | 24.0 (-0.0) | 37.1 (-0.0) | 54.8 | -0.0 |
 | Kev-8B isolated, S1Rank q. | paper | 71.2 | 62.1 | 80.8 | 35.2 | 73.9 | 26.5 | 40.0 | 55.7 | |
-| Kev-8B isolated, S1Rank q. | **ours** | 71.2 (+0.0) | 62.1 (+0.0) | pending | pending | pending | pending | pending | – |  |
+| Kev-8B isolated, S1Rank q. | **ours** | 71.2 (+0.0) | 62.1 (+0.0) | 80.8 (+0.0) | pending | pending | pending | pending | – |  |
 | Jev joint, S1Rank q. | paper | 73.3 | 71.4 | 85.0 | 38.2 | 81.0 | 39.9 | 46.8 | 62.2 | |
 | Jev joint, S1Rank q. | **ours** | pending | pending | pending | pending | pending | pending | pending | – |  |

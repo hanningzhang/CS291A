@@ -27,7 +27,7 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Kev-9B isolated, answer q. | 30.5 | 40.3 | 32.9 | 18.4 | 73.3 | 18.5 | 40.1 | 13.5 | 25.5 | 32.5 |
 | Prism-9B | 55.5 | 71.1 | 42.8 | 38.0 | 81.2 | 20.8 | 74.7 | 21.6 | 38.1 | 49.3 |
 | Qwen3.8-27B, answer q. | 52.7 | 65.6 | 40.9 | 44.2 | 74.4 | 20.7 | 70.5 | 17.6 | 34.5 | 46.8 |
-| Kev-27B isolated, answer q. | 55.3 | 68.1 | 45.0 | 43.6 | 65.2 | 23.1 | 81.5 | 22.1 | – | – |
+| Kev-27B isolated, answer q. | 55.3 | 68.1 | 45.0 | 43.6 | 65.2 | 23.1 | 81.5 | 22.1 | 37.1 | 49.0 |
 | Clef-Flash isolated, answer q. | 50.7 | 48.8 | 36.7 | 17.4 | 69.0 | 20.2 | 48.5 | 14.9 | 35.2 | 37.9 |
 
 BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2CR):

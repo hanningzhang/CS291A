@@ -1,4 +1,4 @@
-Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 15:49 UTC; 1050 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
+Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 17:10 UTC; 1090 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
 
 ## (a) Rerank depth
 
@@ -40,7 +40,7 @@ nDCG@10 ×100 when only the BM25 top-k is reranked by the stored score and the r
 | Qwen3-Reranker-8B, web instr. | 47.9 | 53.0 | 55.4 | 57.4 | 59.4 | 100 | +0.0 | 1/9 |
 | Qwen3-Reranker-8B, task instr. | 49.4 | 55.2 | 57.9 | 60.2 | 62.8 | 100 | +0.0 | 0/9 |
 
-Parity check: k = 100 reproduces the stored perquery.csv for all 1050 configurations (max |Δ nDCG@10| = 1.1e-16).
+Parity check: k = 100 reproduces the stored perquery.csv for all 1090 configurations (max |Δ nDCG@10| = 1.1e-16).
 
 ## (b) Fusion with BM25
 

@@ -135,6 +135,9 @@ paper's question and instruction:
   0.8B / 4B / 9B Kevs).
 - Untuned and decision models up to 9B fall below BM25 on average. Even untuned Qwen3.8-27B (46.8) stays below the
   0.6B reranker (55.8).
+- The paper's 27B exception carries over: Kev-27B isolated beats its untuned base on new data too (49.0 vs 46.8; better
+  on 7 of 9 sets, worse on ArguAna and Quora). It is about as good as Prism-9B (49.3) and below the 0.6B reranker.
+  Clef-Flash isolated (37.9) does not beat its base (38.9).
 - Kev-0.6B joint collapses further on the new sets (9.1).
 - Task-specific wording matters outside "does it answer the query" tasks. It lifts untuned Qwen3-8B to 38.9 and
   Kev-8B isolated to 39.8 (ArguAna 15 → 36, Quora 69–78 → 84). MTEB instructions lift Qwen3-Reranker by +2.6 at 0.6B
@@ -426,7 +429,7 @@ nDCG@10 ×100 on the BM25 top-100 (sampled queries where noted in the README).
 | Kev-9B isolated, answer q. | 30.5 | 40.3 | 32.9 | 18.4 | 73.3 | 18.5 | 40.1 | 13.5 | 25.5 | 32.5 |
 | Prism-9B | 55.5 | 71.1 | 42.8 | 38.0 | 81.2 | 20.8 | 74.7 | 21.6 | 38.1 | 49.3 |
 | Qwen3.8-27B, answer q. | 52.7 | 65.6 | 40.9 | 44.2 | 74.4 | 20.7 | 70.5 | 17.6 | 34.5 | 46.8 |
-| Kev-27B isolated, answer q. | 55.3 | 68.1 | 45.0 | 43.6 | 65.2 | 23.1 | 81.5 | 22.1 | – | – |
+| Kev-27B isolated, answer q. | 55.3 | 68.1 | 45.0 | 43.6 | 65.2 | 23.1 | 81.5 | 22.1 | 37.1 | 49.0 |
 | Clef-Flash isolated, answer q. | 50.7 | 48.8 | 36.7 | 17.4 | 69.0 | 20.2 | 48.5 | 14.9 | 35.2 | 37.9 |
 
 BM25 on the sampled queries vs on all test queries (the latter equals Pyserini 2CR):
@@ -955,7 +958,7 @@ Judged pairs only (cdm.evaluation.calibration, 15 bins). The paper scores every 
 
 ### 5.7 Rerank depth, BM25 fusion, agreement, cost
 
-Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 15:49 UTC; 1050 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
+Analyses of our stored per-pair outputs (no new model runs), by `repro/extra_analyses.py` (2026-12-03 17:10 UTC; 1090 merged configurations). nDCG@10 ×100 from the authors' `cdm.evaluation.evaluate`; fused and compared rankings break score ties by BM25 rank, depth runs keep the stored scores.
 
 #### (a) Rerank depth
 
@@ -997,7 +1000,7 @@ nDCG@10 ×100 when only the BM25 top-k is reranked by the stored score and the r
 | Qwen3-Reranker-8B, web instr. | 47.9 | 53.0 | 55.4 | 57.4 | 59.4 | 100 | +0.0 | 1/9 |
 | Qwen3-Reranker-8B, task instr. | 49.4 | 55.2 | 57.9 | 60.2 | 62.8 | 100 | +0.0 | 0/9 |
 
-Parity check: k = 100 reproduces the stored perquery.csv for all 1050 configurations (max |Δ nDCG@10| = 1.1e-16).
+Parity check: k = 100 reproduces the stored perquery.csv for all 1090 configurations (max |Δ nDCG@10| = 1.1e-16).
 
 #### (b) Fusion with BM25
 
@@ -1314,3 +1317,4 @@ repro/update_results.sh
 | 2026-12-03 15:54 | Checkpoint: no jobs running; all experiments finished, results and README final (only Jev missing: no API key). |
 | 2026-12-03 16:27 | Checkpoint: Kev-27B isolated and Clef-Flash isolated on the 9 extension sets running (does the 27B decision fine-tune's advantage hold on new data?); finished sets merged. |
 | 2026-12-03 16:56 | Extension, 27B: Kev-27B isolated beats untuned Qwen3.8-27B on 6 of the 8 finished new sets (e.g. FEVER 81.5 vs 70.5, HotpotQA 68.1 vs 65.6) but not on ArguAna (43.6 vs 44.2) or Quora (65.2 vs 74.4); CQADupStack forums finishing. Clef-Flash isolated on the new sets: 37.9 avg (untuned Qwen3.5-9B 38.9, Prism-9B 49.3). |
+| 2026-12-03 17:10 | Last extension finished: Kev-27B isolated on the 9 new sets averages 49.0 vs 46.8 for untuned Qwen3.8-27B (better on 7 of 9) — the paper's 27B exception carries over to new data; it still trails the 0.6B Qwen3-Reranker (55.8). All experiments complete; tables, analyses and figures regenerated. |

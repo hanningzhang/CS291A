@@ -61,7 +61,9 @@ ours vs the paper's ticks).
   | Qwen3-8B | 34.6 | 35.8 | 59.4 | 39.7 |
   | Qwen3.5-0.8B | 23.3 | 21.7 | 49.0 (Prism) | 39.7 |
 
-  The reranker beats Kev on 9 of 9 sets. Even untuned Qwen3.8-27B (46.8) stays below the 0.6B reranker.
+  The reranker beats Kev on 9 of 9 sets. Even untuned Qwen3.8-27B (46.8) stays below the 0.6B reranker. The 27B
+  exception carries over: Kev-27B isolated beats its base on new data too (49.0 vs 46.8), but still trails the 0.6B
+  reranker (55.8).
 - **Wording matters a lot outside "answer the query" tasks.** The task question lifts untuned Qwen3-8B from 34.6 to
   38.9 (ArguAna 15.0 → 36.4, Quora 68.7 → 83.9). MTEB instructions lift Qwen3-Reranker by +2.6 (0.6B) and +3.4 (8B).
 

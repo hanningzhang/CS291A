@@ -4,7 +4,7 @@ command in-process on shard i/n of the queries. The loaded model is kept between
 so an 8B model is read from disk once per process instead of once per dataset.
 
   python run_shard.py --shard 3/8 --specs "qwen3-reranker-8b:none kev-8b-isolated:answer" --datasets "dl19 dl20" \
-      [--sample 1000]
+      [--sample 1000]          (a dataset token "nq:500" samples 500 queries of that dataset only)
 """
 
 import argparse
@@ -46,10 +46,13 @@ def main() -> int:
     failures = 0
     for spec in a.specs.split():
         system, phrasings = spec.split(":")
-        for d in a.datasets.split():
+        for tok in a.datasets.split():
+            # "dataset" or "dataset:N" (a per-dataset query sample; overrides --sample)
+            d, _, n = tok.partition(":")
+            sample = int(n) if n else a.sample
             args = [system, d, "--phrasings", phrasings, "--shard", a.shard]
-            if a.sample:
-                args += ["--sample", str(a.sample)]
+            if sample:
+                args += ["--sample", str(sample)]
             t0 = time.time()
             print(f"=== {system} [{phrasings}] {d} shard {a.shard}", flush=True)
             try:
